@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Font Preview</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Saira+Semi+Condensed:wght@400;500;600;700&family=Oxanium:wght@400;500;600;700&family=Tomorrow:wght@400;500;600;700&family=Teko:wght@400;500;600&family=Rajdhani:wght@500;600;700&family=Orbitron:wght@400;500;600;700&family=Titillium+Web:wght@400;600;700&family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Exo+2:wght@400;500;600;700&display=swap">
+<style>
+:root { --bg:#3A4450; --panel:rgba(15,19,24,0.86); --me:rgba(40,56,74,0.95); --line:#2a313a; --label:#7c8591; --text:#E6E8EB; --sub:#D5D9DE; --pos:#9aa3ad; --acc:#F5B83D; }
+body { margin:0; background:#1c2128; color:#E6E8EB; font-family:"Segoe UI",sans-serif; }
+.bar { position:sticky; top:0; z-index:2; background:#1c2128; padding:12px 16px; border-bottom:1px solid #2a313a; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.bar button { background:#262d36; color:#E6E8EB; border:1px solid #3a4450; border-radius:6px; padding:6px 10px; font-size:14px; cursor:pointer; }
+.bar button.on { border-color:#F5B83D; background:#33291a; }
+.bar .note { flex-basis:100%; font-size:13px; color:#9aa3ad; margin-top:4px; }
+.stage { background:var(--bg); padding:24px; overflow-x:auto; }
+.dash { width:920px; font-variant-numeric:tabular-nums; }
+.blocks { display:flex; gap:8px; }
+.blk { background:var(--panel); border-radius:10px; padding:6px 4px; display:flex; }
+.cell { padding:0 14px; text-align:center; white-space:nowrap; }
+.cell + .cell { border-left:1px solid var(--line); }
+.cell .l { font-size:15px; color:var(--label); line-height:1.35; }
+.cell .v { font-size:25px; font-weight:600; line-height:1.3; }
+.rel { background:var(--panel); border-radius:12px; padding:6px 0; margin:8px 0; }
+.row { display:grid; grid-template-columns:5px 30px 40px 58px minmax(0,1fr) 44px 30px 76px 58px 52px 20px 100px 64px; align-items:center; gap:7px; height:40px; margin:0 6px; padding-right:12px; border-radius:7px; font-size:21px; }
+.row.me { background:var(--me); }
+.stripe { height:26px; border-radius:2px; }
+.r { text-align:right; } .c { text-align:center; }
+.sm { font-size:17px; } .xs { font-size:15px; font-weight:700; }
+.lic { font-size:17px; font-weight:600; text-align:center; border-radius:6px; padding:3px 0; }
+.name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.div { height:1px; background:var(--line); margin:6px 14px; }
+.strip { padding:16px 24px 32px; }
+.strip h2 { font-size:15px; font-weight:500; color:#9aa3ad; margin:8px 0 12px; }
+.sample { display:flex; align-items:baseline; gap:24px; padding:10px 0; border-bottom:1px solid #2a313a; cursor:pointer; }
+.sample .n { width:210px; font-family:"Segoe UI",sans-serif; font-size:14px; color:#9aa3ad; }
+.sample .t { font-size:26px; font-weight:600; font-variant-numeric:tabular-nums; }
+.sample:hover .n { color:#F5B83D; }
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<div class="stage"><div class="dash" id="dash"></div></div>
+<div class="strip"><h2>All fonts side by side (click one to preview it above)</h2><div id="strip"></div></div>
+<script>
+const FONTS = [
+  ['Segoe UI', '"Segoe UI"', 'Windows system font. Current build.'],
+  ['Bahnschrift', 'Bahnschrift', 'Windows system font, DIN style. Already installed.'],
+  ['Bahnschrift SemiCondensed', '"Bahnschrift SemiCondensed"', 'Narrower Bahnschrift. Already installed.'],
+  ['Chakra Petch', '"Chakra Petch"', 'Google font. Squared, techy.'],
+  ['Saira Semi Condensed', '"Saira Semi Condensed"', 'Google font. Motorsport look, common on sim dashes.'],
+  ['Oxanium', 'Oxanium', 'Google font. Squared, digital-dash feel.'],
+  ['Tomorrow', 'Tomorrow', 'Google font. Squared, slightly wide.'],
+  ['Teko', 'Teko', 'Google font. Tall and condensed.'],
+  ['Rajdhani', 'Rajdhani', 'Google font. Squared, techy.'],
+  ['Orbitron', 'Orbitron', 'Google font. Very sci-fi, wide.'],
+  ['Titillium Web', '"Titillium Web"', 'Google font. F1-style.'],
+  ['Barlow Semi Condensed', '"Barlow Semi Condensed"', 'Google font. Clean, condensed.'],
+  ['Exo 2', '"Exo 2"', 'Google font. Sporty.']
+];
+const LC = { A:'#2F9BFF', B:'#3DDC84', C:'#F5D547', D:'#FF9F1C', R:'#FF5A4E' };
+const G='#3DDC84', RD='#FF6B5E', BL='#4DB2FF', PU='#C77DFF';
+const ROWS = [
+  { p:1, c:'#F5B83D', n:'7', nm:'Marco Rossi', lic:'A', sr:'4.1', ir:'6.8k', irc:'+41', ty:'S', ll:'1:41.88', lc:PU, gap:'-14.2' },
+  'div',
+  { p:3, g:1, c:'#F5B83D', n:'22', nm:'Jake Carter', lic:'A', sr:'3.1', ir:'3.4k', irc:'+18', ty:'S', ll:'1:42.40', gap:'2.8', lap:RD, gc:RD },
+  { p:4, g:-1, c:'#F5B83D', n:'51', nm:'Lucas Moreau', lic:'B', sr:'2.8', ir:'2.9k', irc:'+6', ty:'S', ll:'1:42.95', lc:G, gap:'1.4', gc:G },
+  { p:2, c:'#5DA9E9', n:'114', nm:'Kenji Tanaka', lic:'C', sr:'2.1', ir:'1.6k', irc:'-4', ty:'W', ll:'1:48.10', gap:'0.6', lap:BL },
+  { me:1, p:5, g:2, c:'#F5B83D', n:'27', nm:'You', lic:'A', sr:'2.9', ir:'2.6k', irc:'+12', ty:'S', ll:'1:42.61', lc:G, gap:'' },
+  { p:6, g:-2, c:'#F5B83D', n:'3', nm:'Sam Whitfield', lic:'B', sr:'3.4', ir:'2.2k', irc:'-9', ty:'S', ll:'1:43.02', gap:'0.9', out:1, gc:RD },
+  { p:9, c:'#5DA9E9', n:'88', nm:'Ana Costa', lic:'D', sr:'1.7', ir:'1.1k', irc:'-15', ty:'S', ll:'1:49.30', gap:'2.3', lap:BL },
+  { p:7, g:3, c:'#F5B83D', n:'64', nm:'Tom Becker', lic:'R', sr:'2.4', ir:'1.9k', irc:'+3', ty:'W', ll:'1:43.55', gap:'4.1', gc:G }
+];
+const blk = cells => '<div class="blk">' + cells.map(c => '<div class="cell"><div class="l">' + c[0] + '</div><div class="v" style="color:' + (c[2] || 'var(--text)') + '">' + c[1] + '</div></div>').join('') + '</div>';
+const row = r => r === 'div' ? '<div class="div"></div>' :
+  '<div class="row' + (r.me ? ' me' : '') + '">' +
+  '<div class="stripe" style="background:' + r.c + '"></div>' +
+  '<div class="r" style="font-weight:600;color:' + (r.me ? 'var(--acc)' : 'var(--pos)') + '">' + r.p + '</div>' +
+  '<div class="sm" style="color:' + ((r.g || 0) > 0 ? G : RD) + '">' + (r.g ? (r.g > 0 ? '▲' + r.g : '▼' + (-r.g)) : '') + '</div>' +
+  '<div style="color:' + (r.lap || 'var(--label)') + '">#' + r.n + '</div>' +
+  '<div class="name" style="color:' + (r.me ? '#fff' : (r.lap || 'var(--sub)')) + ';' + (r.me ? 'font-weight:600' : '') + '">' + r.nm + '</div>' +
+  '<div class="xs c" style="color:' + G + '">' + (r.out ? 'OUT' : '') + '</div>' +
+  '<div></div>' +
+  '<div class="lic" style="color:' + LC[r.lic] + ';background:' + LC[r.lic] + '33">' + r.lic + ' ' + r.sr + '</div>' +
+  '<div class="r sm" style="color:#C4CAD1">' + r.ir + '</div>' +
+  '<div class="sm" style="color:' + (r.irc[0] === '+' ? G : RD) + '">' + r.irc + '</div>' +
+  '<div class="sm c" style="font-weight:600;color:' + (r.ty === 'W' ? BL : RD) + '">' + r.ty + '</div>' +
+  '<div class="r" style="color:' + (r.lc || 'var(--pos)') + '">' + r.ll + '</div>' +
+  '<div class="r" style="font-weight:600;color:' + (r.gc || 'var(--text)') + '">' + r.gap + '</div></div>';
+const DASH =
+  '<div class="blocks">' + blk([['SoF', '2.4k'], ['Left', '23:14']]) + blk([['Class pos', 'P5 / 18'], ['Lap', '12'], ['Fuel', '6.4 laps'], ['Sim time', '14:32'], ['Clock', '21:05']]) +
+  '<div style="flex:1"></div>' + blk([['Class best', '1:41.88', PU]]) + blk([['Inc', '4/17']]) + '</div>' +
+  '<div class="rel">' + ROWS.map(row).join('') + '</div>' +
+  '<div class="blocks">' + blk([['Track', '34°'], ['Air', '22°'], ['Usage', '57%'], ['Wet', 'Dry']]) + '<div style="flex:1"></div>' +
+  blk([['Current', '1:02.40'], ['Delta', '−0.23', G], ['Best', '1:42.31']]) + '</div>';
+let cur = 0;
+function pick(i) {
+  cur = i;
+  const d = document.getElementById('dash');
+  d.innerHTML = DASH;
+  d.style.fontFamily = FONTS[i][1] + ', "Segoe UI", sans-serif';
+  document.querySelectorAll('#bar button').forEach((b, j) => b.classList.toggle('on', j === i));
+  document.getElementById('note').textContent = FONTS[i][0] + ': ' + FONTS[i][2] + '  Preview is 920px wide, the real overlay size.';
+}
+document.getElementById('bar').innerHTML = FONTS.map((f, i) => '<button style="font-family:' + f[1].replace(/"/g, '&quot;') + '" onclick="pick(' + i + ')">' + f[0] + '</button>').join('') + '<div class="note" id="note"></div>';
+document.getElementById('strip').innerHTML = FONTS.map((f, i) => '<div class="sample" onclick="pick(' + i + ');window.scrollTo(0,0)"><div class="n">' + f[0] + '</div><div class="t" style="font-family:' + f[1].replace(/"/g, '&quot;') + ', sans-serif">P5 #27 Marco Rossi 1:42.61 −0.23 2.6k A 2.9</div></div>').join('');
+pick(1);
+</script>
+</body>
+</html>

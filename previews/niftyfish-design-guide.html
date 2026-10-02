@@ -1,0 +1,468 @@
+<title>Niftyfi.sh Design Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0B0E12;
+  --surface: #11161C;
+  --surface-2: #161C23;
+  --line: #242B34;
+  --text: #E6E8EB;
+  --sub: #B7BFC9;
+  --label: #8A939E;
+  --amber: #F5B83D;
+  --slate: #8FA4BF;
+  --track: #3A4450;
+  --display: "Chakra Petch", "Bahnschrift", "Segoe UI", sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", Consolas, ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font: 15px/1.6 var(--body); margin: 0; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-inline: 20px; padding-block: 40px 80px; }
+a { color: var(--slate); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+code, .mono { font-family: var(--mono); font-size: 0.86em; }
+code { background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; color: var(--text); }
+
+header.top { display: grid; gap: 14px; padding-bottom: 28px; border-bottom: 1px solid var(--line); }
+.eyebrow { font: 600 12px/1 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); }
+h1 { font: 700 clamp(34px, 6vw, 56px)/1.02 var(--display); margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { max-width: 68ch; color: var(--sub); margin: 0; font-size: 16px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 6px 0 0; padding: 0; list-style: none; font-family: var(--display); font-size: 14px; color: var(--label); }
+.facts b { color: var(--text); font-weight: 600; }
+
+nav.index { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); margin-inline: -20px; padding: 10px 20px; display: flex; gap: 6px; flex-wrap: wrap; }
+nav.index a { font: 500 13px/1 var(--display); letter-spacing: 0.04em; color: var(--sub); text-decoration: none; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); }
+nav.index a:hover { color: var(--text); border-color: var(--slate); }
+
+section { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px 40px; padding-block: 44px; border-bottom: 1px solid var(--line); scroll-margin-top: 60px; }
+section > h2 { font: 600 22px/1.2 var(--display); margin: 0; text-wrap: balance; }
+section > h2 small { display: block; margin-top: 8px; font: 400 14px/1.5 var(--body); color: var(--label); }
+.body { display: grid; gap: 28px; min-width: 0; }
+h3 { font: 600 15px/1.3 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); margin: 0 0 12px; }
+p { margin: 0; max-width: 70ch; }
+.note { color: var(--sub); font-size: 14px; }
+
+.principles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.principle { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 6px; }
+.principle strong { font: 600 16px/1.3 var(--display); }
+.principle span { color: var(--sub); font-size: 14px; }
+
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.swatch { all: unset; cursor: pointer; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px; transition: border-color .15s; }
+.swatch:hover { border-color: var(--slate); }
+.chip { width: 44px; height: 44px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.08); background-image: linear-gradient(45deg, #1d232b 25%, transparent 25%, transparent 75%, #1d232b 75%), linear-gradient(45deg, #1d232b 25%, transparent 25%, transparent 75%, #1d232b 75%); background-size: 10px 10px; background-position: 0 0, 5px 5px; position: relative; overflow: hidden; }
+.chip i { position: absolute; inset: 0; }
+.sw-text { display: grid; gap: 1px; min-width: 0; }
+.sw-name { font: 600 14px/1.3 var(--display); }
+.sw-hex { font: 500 12px/1.4 var(--mono); color: var(--slate); }
+.sw-role { font-size: 12.5px; color: var(--label); line-height: 1.35; }
+.swatch.copied .sw-hex { color: var(--amber); }
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+th { font: 600 12px/1.2 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); }
+td.num { font-family: var(--mono); font-size: 13px; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; }
+
+.stage { background: var(--track); border-radius: 12px; padding: 18px; overflow-x: auto; }
+.stage-caption { font-size: 13px; color: var(--label); margin-top: 8px; }
+.row-flex { display: flex; gap: 6px; align-items: flex-start; flex-wrap: wrap; }
+
+/* Overlay specimens at native pixel size */
+.ov { font-family: var(--display); font-variant-numeric: tabular-nums; color: #E6E8EB; }
+.blk { background: rgba(15,19,24,0.85); border-radius: 7px; display: inline-flex; height: 41px; padding: 0 3px; position: relative; }
+.cell { display: grid; grid-template-rows: 14px 21px; align-content: start; padding-top: 3px; text-align: center; position: relative; }
+.cell + .cell::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 1px; background: #2A313A; }
+.cell .l { font: 500 11.9px/14px var(--display); color: #8A939E; }
+.cell .v { font: 600 17.5px/21px var(--display); white-space: nowrap; }
+.outline { position: absolute; inset: 0; border-radius: 7px; box-shadow: inset 0 0 0 3px var(--oc); pointer-events: none; }
+
+.rel { background: rgba(15,19,24,0.85); border-radius: 8px; padding: 8px 0; width: 661px; }
+.rrow { position: relative; display: grid; grid-template-columns: 14px 28px 41px minmax(0,1fr) 31px 21px 53px 41px 36px 14px 70px 45px; gap: 5px; align-items: center; height: 28px; margin: 0 4px; padding: 0 8px 0 6px; border-radius: 5px; font-size: 14.7px; }
+.rrow.me { background: rgba(40,56,74,0.94); }
+.tab { position: absolute; left: -4px; top: 2px; width: 24px; height: 24px; border-radius: 0 4px 4px 0; display: flex; align-items: center; justify-content: center; font: 600 14.7px/1 var(--display); color: #15181C; }
+.rdiv { height: 1px; background: #2A313A; margin: 4px 10px; }
+.sm { font-size: 11.9px; }
+.r { text-align: right; } .c { text-align: center; }
+.lic { font: 600 11.9px/20px var(--display); text-align: center; border-radius: 4px; }
+.name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stat { font: 700 10.5px/1 var(--display); text-align: center; }
+
+.set { width: 46px; }
+.set.adj { background: rgba(245,184,61,0.22); border-radius: 4px; }
+.set.abs { background: #FFE04C; border-radius: 4px; }
+.set.abs .l, .set.abs .v { color: #15181C; }
+.set.adj .l, .set.adj .v { color: #F5B83D; }
+.set.wheel .l { color: #8FA4BF; }
+
+.flags { display: flex; gap: 10px; flex-wrap: wrap; }
+.flag { display: grid; gap: 6px; justify-items: center; font: 500 12px/1.2 var(--display); color: var(--sub); }
+.flag i { display: block; width: 50px; height: 110px; border-radius: 7px; position: relative; overflow: hidden; }
+.f-chk { background: conic-gradient(#0B0B0B 25%, #F4F4F4 0 50%, #0B0B0B 0 75%, #F4F4F4 0) 0 0 / 20px 20px; }
+.f-deb { background: repeating-linear-gradient(90deg, #E3262B 0 10px, #FFD60A 10px 20px); }
+.f-meat { background: #0B0B0B; }
+.f-meat::after { content: ""; position: absolute; width: 34px; height: 34px; border-radius: 50%; background: #FF7A00; left: 8px; top: 38px; }
+
+.anatomy { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px 18px; margin: 14px 0 0; padding: 0; list-style: none; font-size: 13.5px; color: var(--sub); }
+.anatomy b { font-family: var(--display); color: var(--text); font-weight: 600; }
+
+.rules { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.rules li { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.rules li:last-child { border-bottom: 0; padding-bottom: 0; }
+.rules b { font: 600 14.5px/1.4 var(--display); }
+.rules span { color: var(--sub); font-size: 14px; }
+
+@media (max-width: 860px) {
+  section { grid-template-columns: 1fr; gap: 16px; }
+  .rules li { grid-template-columns: 1fr; gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <span class="eyebrow">SimHub overlay system</span>
+    <h1>Niftyfi.sh Design Guide</h1>
+    <p class="lede">The visual rules behind the Niftyfi.sh iRacing relative, written down so the next overlay looks like part of the same set. Sizes are pixels at native size. Colours are in SimHub's <code>#AARRGGBB</code> format; click any swatch to copy it.</p>
+    <ul class="facts">
+      <li>Reference build <b>717 × 385</b></li>
+      <li>Typeface <b>Chakra Petch</b></li>
+      <li>Panels <b>slate at 85%</b></li>
+      <li>Accent <b>amber</b></li>
+    </ul>
+  </header>
+
+  <nav class="index" aria-label="Sections">
+    <a href="#principles">Principles</a>
+    <a href="#colour">Colour</a>
+    <a href="#type">Type</a>
+    <a href="#spacing">Size and spacing</a>
+    <a href="#components">Components</a>
+    <a href="#behaviour">Behaviour</a>
+    <a href="#simhub">SimHub notes</a>
+    <a href="#data">Data sources</a>
+  </nav>
+
+  <section id="principles">
+    <h2>Principles<small>The decisions every screen follows.</small></h2>
+    <div class="body">
+      <div class="principles">
+        <div class="principle"><strong>Float on the game</strong><span>No full-screen background. Each group is its own rounded block at 85% opacity, so the track shows through.</span></div>
+        <div class="principle"><strong>Nothing moves</strong><span>Every value has a fixed slot and width. Missing data leaves its slot blank; neighbours never shift to fill it.</span></div>
+        <div class="principle"><strong>Label above value</strong><span>Small grey label, larger white value, centred in the cell. Units live in the label or not at all.</span></div>
+        <div class="principle"><strong>Colour means something</strong><span>Green, red, blue, purple, yellow and orange each have one job. Anything decorative stays neutral.</span></div>
+        <div class="principle"><strong>Build at display size</strong><span>Generate the layout at its exact on-screen size. Scaled-down overlays lose thin lines and soften text.</span></div>
+        <div class="principle"><strong>Show only what applies</strong><span>Race-only data is blank outside races, and car settings list only what the current car has.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="colour">
+    <h2>Colour<small>Slate neutrals with one amber accent. Semantic colours are reserved for state.</small></h2>
+    <div class="body">
+      <div>
+        <h3>Surfaces</h3>
+        <div class="swatches">
+          <button class="swatch" data-copy="#D90F1318"><span class="chip"><i style="background:rgba(15,19,24,.85)"></i></span><span class="sw-text"><span class="sw-name">Panel</span><span class="sw-hex">#D90F1318</span><span class="sw-role">Every block and the relative panel, 85%</span></span></button>
+          <button class="swatch" data-copy="#F028384A"><span class="chip"><i style="background:rgba(40,56,74,.94)"></i></span><span class="sw-text"><span class="sw-name">Your row</span><span class="sw-hex">#F028384A</span><span class="sw-role">Player row highlight</span></span></button>
+          <button class="swatch" data-copy="#FF2A313A"><span class="chip"><i style="background:#2A313A"></i></span><span class="sw-text"><span class="sw-name">Divider</span><span class="sw-hex">#FF2A313A</span><span class="sw-role">Cell dividers, leader line</span></span></button>
+          <button class="swatch" data-copy="#FF3A424D"><span class="chip"><i style="background:#3A424D"></i></span><span class="sw-text"><span class="sw-name">Neutral tab</span><span class="sw-hex">#FF3A424D</span><span class="sw-role">Other drivers' tabs, single class</span></span></button>
+          <button class="swatch" data-copy="#00000000"><span class="chip"><i></i></span><span class="sw-text"><span class="sw-name">Transparent</span><span class="sw-hex">#00000000</span><span class="sw-role">Always black. Never #00FFFFFF</span></span></button>
+        </div>
+      </div>
+      <div>
+        <h3>Text</h3>
+        <div class="swatches">
+          <button class="swatch" data-copy="#FFE6E8EB"><span class="chip"><i style="background:#E6E8EB"></i></span><span class="sw-text"><span class="sw-name">Primary</span><span class="sw-hex">#FFE6E8EB</span><span class="sw-role">Values, gaps</span></span></button>
+          <button class="swatch" data-copy="#FFD5D9DE"><span class="chip"><i style="background:#D5D9DE"></i></span><span class="sw-text"><span class="sw-name">Secondary</span><span class="sw-hex">#FFD5D9DE</span><span class="sw-role">Driver names, corner name</span></span></button>
+          <button class="swatch" data-copy="#FF9AA3AD"><span class="chip"><i style="background:#9AA3AD"></i></span><span class="sw-text"><span class="sw-name">Tertiary</span><span class="sw-hex">#FF9AA3AD</span><span class="sw-role">Positions, other drivers' laps</span></span></button>
+          <button class="swatch" data-copy="#FF8A939E"><span class="chip"><i style="background:#8A939E"></i></span><span class="sw-text"><span class="sw-name">Block label</span><span class="sw-hex">#FF8A939E</span><span class="sw-role">Labels above values</span></span></button>
+          <button class="swatch" data-copy="#FF7C8591"><span class="chip"><i style="background:#7C8591"></i></span><span class="sw-text"><span class="sw-name">Muted</span><span class="sw-hex">#FF7C8591</span><span class="sw-role">Car numbers, drivers in the pits</span></span></button>
+          <button class="swatch" data-copy="#FF15181C"><span class="chip"><i style="background:#15181C"></i></span><span class="sw-text"><span class="sw-name">Ink</span><span class="sw-hex">#FF15181C</span><span class="sw-role">Text on light or coloured fills</span></span></button>
+        </div>
+      </div>
+      <div>
+        <h3>Accents</h3>
+        <div class="swatches">
+          <button class="swatch" data-copy="#FFF5B83D"><span class="chip"><i style="background:#F5B83D"></i></span><span class="sw-text"><span class="sw-name">Amber</span><span class="sw-hex">#FFF5B83D</span><span class="sw-role">Just-adjusted setting (22% fill)</span></span></button>
+          <button class="swatch" data-copy="#FF8FA4BF"><span class="chip"><i style="background:#8FA4BF"></i></span><span class="sw-text"><span class="sw-name">Light slate</span><span class="sw-hex">#FF8FA4BF</span><span class="sw-role">Your tab in single class, wheel arrows</span></span></button>
+        </div>
+      </div>
+      <div>
+        <h3>Semantic</h3>
+        <div class="swatches">
+          <button class="swatch" data-copy="#FF3DDC84"><span class="chip"><i style="background:#3DDC84"></i></span><span class="sw-text"><span class="sw-name">Green</span><span class="sw-hex">#FF3DDC84</span><span class="sw-role">Gaining, personal best, delta ahead</span></span></button>
+          <button class="swatch" data-copy="#FFFF6B5E"><span class="chip"><i style="background:#FF6B5E"></i></span><span class="sw-text"><span class="sw-name">Red</span><span class="sw-hex">#FFFF6B5E</span><span class="sw-role">Losing, car a lap ahead, delta behind</span></span></button>
+          <button class="swatch" data-copy="#FF4DB2FF"><span class="chip"><i style="background:#4DB2FF"></i></span><span class="sw-text"><span class="sw-name">Blue</span><span class="sw-hex">#FF4DB2FF</span><span class="sw-role">Lapped car, wet tyre</span></span></button>
+          <button class="swatch" data-copy="#FFC77DFF"><span class="chip"><i style="background:#C77DFF"></i></span><span class="sw-text"><span class="sw-name">Purple</span><span class="sw-hex">#FFC77DFF</span><span class="sw-role">Class best lap</span></span></button>
+          <button class="swatch" data-copy="#FFFFE04C"><span class="chip"><i style="background:#FFE04C"></i></span><span class="sw-text"><span class="sw-name">ABS yellow</span><span class="sw-hex">#FFFFE04C</span><span class="sw-role">ABS active fill</span></span></button>
+          <button class="swatch" data-copy="#FFFF8C00"><span class="chip"><i style="background:#FF8C00"></i></span><span class="sw-text"><span class="sw-name">Warning orange</span><span class="sw-hex">#FFFF8C00</span><span class="sw-role">Incidents at 75% of the limit</span></span></button>
+          <button class="swatch" data-copy="#D9CC3333"><span class="chip"><i style="background:rgba(204,51,51,.85)"></i></span><span class="sw-text"><span class="sw-name">Alert red</span><span class="sw-hex">#D9CC3333</span><span class="sw-role">Incident limit, low fuel, 85%</span></span></button>
+        </div>
+      </div>
+      <div>
+        <h3>Licence</h3>
+        <p class="note">Text in the full colour on a pill of the same colour at 20% (<code>#33</code> alpha).</p>
+        <div class="row-flex ov" style="margin-top:12px">
+          <span class="lic" style="width:53px;color:#2F9BFF;background:#2F9BFF33">A 3.1</span>
+          <span class="lic" style="width:53px;color:#3DDC84;background:#3DDC8433">B 2.8</span>
+          <span class="lic" style="width:53px;color:#F5D547;background:#F5D54733">C 2.1</span>
+          <span class="lic" style="width:53px;color:#FF9F1C;background:#FF9F1C33">D 1.7</span>
+          <span class="lic" style="width:53px;color:#FF5A4E;background:#FF5A4E33">R 2.4</span>
+          <span class="lic" style="width:53px;color:#B066FF;background:#B066FF33">P 4.9</span>
+        </div>
+        <p class="mono note" style="margin-top:10px">A #2F9BFF · B #3DDC84 · C #F5D547 · D #FF9F1C · R #FF5A4E · P #B066FF</p>
+      </div>
+      <div>
+        <h3>Flags</h3>
+        <p class="mono note">Green #1FBF4A · Yellow #FFD60A · Blue #1E6FFF · White #F4F4F4 · Black #0B0B0B · Meatball #FF7A00 on black · Debris #E3262B on yellow · Chequered #0B0B0B / #F4F4F4</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="type">
+    <h2>Type<small>One family throughout, with fixed-width numbers.</small></h2>
+    <div class="body">
+      <div class="ov" style="display:grid;gap:6px">
+        <span style="font:600 44px/1 var(--display)">1:42.31 <span style="color:#C77DFF">1:41.88</span></span>
+        <span style="font:500 15px/1.4 var(--display);color:var(--sub)">Chakra Petch · Google Fonts · SIL Open Font License</span>
+      </div>
+      <p>Bundle Regular, Medium, SemiBold and Bold as TTF files in the dashboard's <code>_SHFonts</code> folder so the overlay carries its own font.</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Role</th><th>Size</th><th>Weight</th><th>Colour</th><th>Example</th></tr></thead>
+          <tbody class="ov">
+            <tr><td>Block value</td><td class="num">17.5px</td><td>SemiBold</td><td class="num">#E6E8EB</td><td style="font:600 17.5px var(--display)">23:14</td></tr>
+            <tr><td>Block label</td><td class="num">11.9px</td><td>Medium</td><td class="num">#8A939E</td><td style="font:500 11.9px var(--display);color:#8A939E">Class best</td></tr>
+            <tr><td>Row text</td><td class="num">14.7px</td><td>Regular, SemiBold for you and gaps</td><td class="num">#D5D9DE</td><td style="font:400 14.7px var(--display);color:#D5D9DE">Lucas Moreau</td></tr>
+            <tr><td>Row detail</td><td class="num">11.9px</td><td>Regular, SemiBold for licence</td><td class="num">varies</td><td style="font:400 11.9px var(--display)">2.9k <span style="color:#3DDC84">+12</span></td></tr>
+            <tr><td>Status tag</td><td class="num">10.5px</td><td>Bold</td><td class="num">#3DDC84</td><td style="font:700 10.5px var(--display);color:#3DDC84">OUT</td></tr>
+            <tr><td>Corner name</td><td class="num">16.8 / 14.7 / 12.6px</td><td>Medium, spaced capitals</td><td class="num">#D5D9DE</td><td style="font:500 16.8px var(--display);letter-spacing:.18em;color:#D5D9DE">EAU ROUGE</td></tr>
+            <tr><td>Small tag</td><td class="num">9.1px</td><td>Bold</td><td class="num">#15181C</td><td><span style="font:700 9.1px var(--display);background:#9AA3AD;color:#15181C;padding:2px 5px;border-radius:3px">AUTO</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <h3>Numbers</h3>
+        <p>Turn on <code>UseMonospacedText</code> for every number. Set <code>CharWidth</code> to about 0.6 × the font size, and give only <code>:</code>, <code>.</code> and space the narrow <code>SpecialCharsWidth</code> of about 0.31 × the font size. Keep <code>/</code> and <code>~</code> full width, and write <span class="mono">12/30</span>, <span class="mono">12/~30</span>, <span class="mono">P5/18</span> with no spaces.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="spacing">
+    <h2>Size and spacing<small>Pixels at the 717 × 385 reference build.</small></h2>
+    <div class="body">
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Element</th><th>Value</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td>Gap between rows</td><td class="num">4px</td><td>Top bar, relative, bottom bar, fuel row</td></tr>
+            <tr><td>Gap between blocks</td><td class="num">6px</td><td>Side by side in a row; also panel to flag</td></tr>
+            <tr><td>Block</td><td class="num">41px high</td><td>3px inner padding, 7px corners</td></tr>
+            <tr><td>Label / value boxes</td><td class="num">14px at +3 · 21px at +17</td><td>Measured from the block's top edge</td></tr>
+            <tr><td>Cell divider</td><td class="num">1px, 8px inset</td><td>Inset from the block's top and bottom</td></tr>
+            <tr><td>Relative panel</td><td class="num">661px wide</td><td>8px corners, 8px padding top and bottom</td></tr>
+            <tr><td>Relative row</td><td class="num">28px</td><td>4px side margin; your row highlight has 5px corners</td></tr>
+            <tr><td>Edge tab</td><td class="num">24 × 24px</td><td>Flush to the panel's left edge, 4px right corners</td></tr>
+            <tr><td>Settings slot</td><td class="num">46px</td><td>Up to 5, equal widths, right-aligned</td></tr>
+            <tr><td>Flag pop-out</td><td class="num">50px wide</td><td>Full height, 7px corners, 10px chequers</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">The layout script works in design units and multiplies by one fixed scale (0.702), snapping every edge to a whole pixel. Change a spacing value there and the whole overlay stays consistent.</p>
+    </div>
+  </section>
+
+  <section id="components">
+    <h2>Components<small>Drawn at native size over a track-coloured backdrop.</small></h2>
+    <div class="body">
+      <div>
+        <h3>Info block</h3>
+        <div class="stage ov">
+          <div class="row-flex">
+            <div class="blk">
+              <div class="cell" style="width:56px"><span class="l">SoF</span><span class="v">2.4k</span></div>
+              <div class="cell" style="width:70px"><span class="l">Left</span><span class="v">23:14</span></div>
+              <div class="cell" style="width:84px"><span class="l">Lap</span><span class="v">12/~30</span></div>
+              <div class="cell" style="width:84px"><span class="l">Pos</span><span class="v">P5/18</span></div>
+            </div>
+            <div class="blk">
+              <div class="cell" style="width:87px"><span class="l">Class best</span><span class="v" style="color:#C77DFF">1:41.88</span></div>
+              <div class="cell" style="width:87px"><span class="l">Best</span><span class="v">1:42.31</span></div>
+            </div>
+            <div class="blk">
+              <div class="cell" style="width:87px"><span class="l">Current</span><span class="v">1:02.40</span></div>
+              <div class="cell" style="width:67px"><span class="l">Delta</span><span class="v" style="color:#3DDC84">-0.23</span></div>
+            </div>
+          </div>
+        </div>
+        <p class="stage-caption">Label above value, dividers between cells, fixed cell widths.</p>
+      </div>
+
+      <div>
+        <h3>Incident warning</h3>
+        <div class="stage ov">
+          <div class="row-flex">
+            <div class="blk"><div class="cell" style="width:56px"><span class="l">Inc</span><span class="v">4/17</span></div></div>
+            <div class="blk" style="--oc:#FF8C00"><div class="cell" style="width:56px"><span class="l">Inc</span><span class="v">13/17</span></div><span class="outline"></span></div>
+            <div class="blk" style="--oc:#E86019"><div class="cell" style="width:56px"><span class="l">Inc</span><span class="v">15/17</span></div><span class="outline"></span></div>
+            <div class="blk" style="--oc:#CC3333"><div class="cell" style="width:56px"><span class="l">Inc</span><span class="v">17/17</span></div><span class="outline"></span></div>
+            <div class="blk" style="background:rgba(255,140,0,.85)"><div class="cell" style="width:56px"><span class="l" style="color:#15181C">Inc</span><span class="v">5/17</span></div></div>
+          </div>
+        </div>
+        <p class="stage-caption">Normal below 75%. At 75% a 3px outline appears in orange and blends to red at the limit. A new incident flashes the fill in the current warning colour for 3 seconds. The block widens leftwards for long limits like 123/250.</p>
+      </div>
+
+      <div>
+        <h3>Relative rows</h3>
+        <div class="stage ov">
+          <div class="rel">
+            <div class="rrow"><span class="tab" style="background:#F5B83D">1</span><span></span><span></span><span style="color:#7C8591">#7</span><span class="name" style="color:#D5D9DE">Marco Rossi</span><span></span><span></span><span class="lic" style="color:#2F9BFF;background:#2F9BFF33">A 4.1</span><span class="r sm" style="color:#C4CAD1">6.8k</span><span class="sm" style="color:#3DDC84">+41</span><span class="c sm" style="color:#FF6B5E;font-weight:600">S</span><span class="r" style="color:#C77DFF">1:41.88</span><span class="r" style="font-weight:600">-14.2</span></div>
+            <div class="rdiv"></div>
+            <div class="rrow"><span class="tab" style="background:#F5B83D">3</span><span></span><span class="sm" style="color:#3DDC84">▲1</span><span style="color:#FF6B5E">#22</span><span class="name" style="color:#FF6B5E">Jake Carter</span><span></span><span></span><span class="lic" style="color:#2F9BFF;background:#2F9BFF33">A 3.1</span><span class="r sm" style="color:#C4CAD1">3.4k</span><span class="sm" style="color:#3DDC84">+18</span><span class="c sm" style="color:#FF6B5E;font-weight:600">S</span><span class="r" style="color:#9AA3AD">1:42.40</span><span class="r" style="font-weight:600;color:#FF6B5E">2.8</span></div>
+            <div class="rrow"><span class="tab" style="background:#5DA9E9">2</span><span></span><span></span><span style="color:#4DB2FF">#114</span><span class="name" style="color:#4DB2FF">Kenji Tanaka</span><span></span><span class="c" aria-label="On the radio"><svg width="14" height="12" viewBox="0 0 14 12" aria-hidden="true"><path d="M1 4h3l4-3v10L4 8H1z" fill="#E6E8EB"/><path d="M10 3.5c1 .8 1 4.2 0 5M11.8 2c1.8 1.6 1.8 6.4 0 8" stroke="#E6E8EB" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg></span><span class="lic" style="color:#F5D547;background:#F5D54733">C 2.1</span><span class="r sm" style="color:#C4CAD1">1.6k</span><span class="sm" style="color:#FF6B5E">-4</span><span class="c sm" style="color:#4DB2FF;font-weight:600">W</span><span class="r" style="color:#9AA3AD">1:48.10</span><span class="r" style="font-weight:600">0.6</span></div>
+            <div class="rrow me"><span class="tab" style="background:#F5B83D">5</span><span></span><span class="sm" style="color:#3DDC84">▲2</span><span style="color:#7C8591">#27</span><span class="name" style="color:#fff;font-weight:600">You</span><span></span><span></span><span class="lic" style="color:#2F9BFF;background:#2F9BFF33">A 2.9</span><span class="r sm" style="color:#C4CAD1">2.6k</span><span class="sm" style="color:#3DDC84">+12</span><span class="c sm" style="color:#FF6B5E;font-weight:600">S</span><span class="r" style="color:#3DDC84">1:42.61</span><span></span></div>
+            <div class="rrow"><span class="tab" style="background:#F5B83D">6</span><span></span><span class="sm" style="color:#FF6B5E">▼2</span><span style="color:#7C8591">#3</span><span class="name" style="color:#D5D9DE">Sam Whitfield</span><span class="stat" style="color:#3DDC84">OUT</span><span></span><span class="lic" style="color:#3DDC84;background:#3DDC8433">B 3.4</span><span class="r sm" style="color:#C4CAD1">2.2k</span><span class="sm" style="color:#FF6B5E">-9</span><span class="c sm" style="color:#FF6B5E;font-weight:600">S</span><span class="r" style="color:#9AA3AD">1:43.02</span><span class="r" style="font-weight:600;color:#3DDC84">0.9</span></div>
+          </div>
+        </div>
+        <ul class="anatomy">
+          <li><b>Edge tab</b> Position in class, filled with the class colour. Single class: neutral grey, yours light slate.</li>
+          <li><b>Gain</b> Places gained or lost since the start. Races only.</li>
+          <li><b>Number and name</b> Red for a car a lap ahead, blue for a lapped car, muted in the pits.</li>
+          <li><b>Status</b> OUT, PIT or TOW, plus a speaker when that driver is on the radio.</li>
+          <li><b>Licence, iRating, change</b> Change shows in races only.</li>
+          <li><b>Lap</b> Last lap; purple for class best, green for a personal best. Best laps in lone qualifying.</li>
+          <li><b>Gap</b> Seconds to you. Green while the gap moves your way, red while it doesn't.</li>
+        </ul>
+      </div>
+
+      <div>
+        <h3>Car settings</h3>
+        <div class="stage ov">
+          <div class="row-flex">
+            <div class="blk">
+              <div class="cell set wheel"><span class="l">◂ TC</span><span class="v">3</span></div>
+              <div class="cell set wheel"><span class="l">BB ▸</span><span class="v">54.2</span></div>
+              <div class="cell set"><span class="l">ABS</span><span class="v">5</span></div>
+            </div>
+            <div class="blk">
+              <div class="cell set"><span class="l">TC</span><span class="v">3</span></div>
+              <div class="cell set adj"><span class="l">BB</span><span class="v">54.4</span></div>
+              <div class="cell set abs"><span class="l">ABS</span><span class="v">5</span></div>
+            </div>
+          </div>
+        </div>
+        <p class="stage-caption">Settings follow the thumb-wheel mode order, so the left-wheel setting (◂) always sits left of the right-wheel one (▸). A just-adjusted setting glows amber for 4 seconds; ABS fills yellow while it's working.</p>
+      </div>
+
+      <div>
+        <h3>Fuel</h3>
+        <div class="stage ov">
+          <div class="row-flex">
+            <div class="blk">
+              <div class="cell" style="width:56px"><span class="l">Fuel</span><span class="v">42.1</span></div>
+              <div class="cell" style="width:60px"><span class="l">Per lap</span><span class="v">2.84</span></div>
+              <div class="cell" style="width:53px"><span class="l">Laps</span><span class="v">14.8</span></div>
+              <div class="cell" style="width:53px"><span class="l">Add</span><span class="v">18.2</span></div>
+            </div>
+            <div class="blk" style="background:rgba(204,51,51,.85)">
+              <div class="cell" style="width:56px"><span class="l" style="color:#E6E8EB">Fuel</span><span class="v">4.9</span></div>
+              <div class="cell" style="width:53px"><span class="l" style="color:#E6E8EB">Laps</span><span class="v">1.7</span></div>
+            </div>
+          </div>
+        </div>
+        <p class="stage-caption">Plain numbers, no units. The block turns alert red below 2 laps of fuel.</p>
+      </div>
+
+      <div>
+        <h3>Flag pop-out</h3>
+        <div class="stage">
+          <div class="flags">
+            <span class="flag"><i style="background:#1FBF4A"></i>Green</span>
+            <span class="flag"><i style="background:#FFD60A"></i>Yellow</span>
+            <span class="flag"><i style="background:#1E6FFF"></i>Blue</span>
+            <span class="flag"><i style="background:#F4F4F4"></i>White</span>
+            <span class="flag"><i style="background:#0B0B0B"></i>Black</span>
+            <span class="flag"><i class="f-meat"></i>Meatball</span>
+            <span class="flag"><i class="f-deb"></i>Debris</span>
+            <span class="flag"><i class="f-chk"></i>Chequered</span>
+          </div>
+        </div>
+        <p class="stage-caption">No outline. Patterns are built from plain shapes, so no images need bundling.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="behaviour">
+    <h2>Behaviour<small>Timings and rules that keep it calm.</small></h2>
+    <div class="body">
+      <ul class="rules">
+        <li><b>Flag slide</b><span>Opens over 250ms with an ease-out and closes the same way. When one flag replaces another the colour swaps in place. Patterns appear once fully open. Priority: chequered, black, meatball, debris, yellow, blue, white, green.</span></li>
+        <li><b>Gap trend</b><span>Sampled every 400ms. Changes under 0.03s are ignored, and a jump over 1s (a different car in the slot) resets it.</span></li>
+        <li><b>Adjusted setting</b><span>Amber for 4 seconds and pulled into view if it was hidden, then back to normal.</span></li>
+        <li><b>ABS</b><span>Yellow while active, held for 300ms so it doesn't flicker. iRacing doesn't report TC activity, so TC never lights.</span></li>
+        <li><b>Incidents</b><span>Outline from 75% of the limit; 3-second fill flash on each new incident.</span></li>
+        <li><b>Corner name</b><span>Fades in and out over 250ms and shrinks for long names.</span></li>
+        <li><b>Visibility</b><span>The whole overlay hides when iRacing isn't running or you're on its session screens. The leader row empties but keeps its space when you lead.</span></li>
+        <li><b>Session rules</b><span>Gain and iRating change are races only. Timed races show laps as 12/~30. Lone qualifying turns the rows into a leaderboard by lap time.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="simhub">
+    <h2>SimHub notes<small>Lessons from building this one.</small></h2>
+    <div class="body">
+      <ul class="rules">
+        <li><b>Transparent black</b><span>Use <code>#00000000</code> everywhere, including the screen background. Transparent white leaves light halos around anti-aliased edges.</span></li>
+        <li><b>Native size</b><span>Generate at the on-screen size and snap to whole pixels. 1px lines vanish when an overlay is scaled down.</span></li>
+        <li><b>Rounded outlines</b><span>Draw them as a separate border-only rectangle above the fill, and stack two copies so small corners stay solid.</span></li>
+        <li><b>One logic file</b><span>Keep all logic in one JavascriptExtensions file; each binding is a single function call. Reopen the dashboard after editing it, because extensions only load on open.</span></li>
+        <li><b>Binding state</b><span><code>root</code> is per binding. Store numbers and strings on it; a table keyed by car number didn't survive between frames.</span></li>
+        <li><b>Load order</b><span>Extension files load in any order. Read constants from another file inside functions, never at the top level.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="data">
+    <h2>Data sources<small>Where each piece of information comes from.</small></h2>
+    <div class="body">
+      <ul class="rules">
+        <li><b>benofficial2</b><span>Relative rows (<code>Relative.Ahead00</code>, <code>Behind00</code>), standings with position change (<code>Standings.Class00.Row00</code>), session flags, fuel calculator and track rubber. Set its standings rows to 25 so every car can be found.</span></li>
+        <li><b>iRacing raw data</b><span>Delta to best, wetness, wind, radio, pit-service fuel, in-car adjustments (<code>dc…</code>) and the incident limit.</span></li>
+        <li><b>Crew Chief</b><span>Corner names from <code>trackLandmarksData.json</code>, converted to a JS file so they match the spotter's calls.</span></li>
+        <li><b>Mode Switch</b><span>The mode name <code>Left;Right</code> gives the thumb-wheel labels. Read the <code>Switch1</code> properties first.</span></li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script>
+document.querySelectorAll('[data-copy]').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var value = btn.getAttribute('data-copy');
+    var hex = btn.querySelector('.sw-hex');
+    var done = function () {
+      btn.classList.add('copied');
+      var old = hex.textContent;
+      hex.textContent = 'Copied ' + value;
+      setTimeout(function () { btn.classList.remove('copied'); hex.textContent = old; }, 1200);
+    };
+    var fallback = function () {
+      var range = document.createRange();
+      range.selectNodeContents(hex);
+      var sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    };
+    try {
+      navigator.clipboard.writeText(value).then(done, fallback);
+    } catch (e) {
+      fallback();
+    }
+  });
+});
+</script>

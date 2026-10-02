@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rejoin Preview</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --text: #E6E8EB; --text-2: #D5D9DE; --text-3: #9AA3AD; --ink: #15181C;
+  --green: rgb(61 220 132 / 0.85); --orange: rgb(255 140 0 / 0.85); --red: rgb(204 51 51 / 0.85);
+  --yellow: rgb(255 224 76 / 0.85);
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px 16px 48px; background: #1b2128; color: var(--text); font-family: 'Chakra Petch', sans-serif; }
+h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+h2 { font-size: 15px; font-weight: 600; margin: 32px 0 4px; color: var(--text-2); }
+p { margin: 0 0 12px; color: var(--text-3); font-size: 14px; max-width: 780px; line-height: 1.45; }
+.stage { background: linear-gradient(160deg, #56707f, #2f3a42 60%, #4a5a52); border-radius: 8px; padding: 20px;
+  display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.cap { font-size: 12px; color: #cfd6dd; margin-top: 6px; text-align: center; font-weight: 500; }
+.row { display: flex; gap: 6px; align-items: stretch; }
+
+/* pop-up, 280 x 58 native */
+.pop { width: 280px; height: 58px; border-radius: 8px; display: flex; position: relative; color: var(--ink); }
+.pop .l { width: 132px; display: flex; flex-direction: column; justify-content: center; padding-left: 14px; }
+.pop .lab, .pop .car { font-size: 11.9px; font-weight: 500; letter-spacing: 0.04em; color: rgb(21 24 28 / 0.72); }
+.pop .st { font-size: 24px; font-weight: 700; line-height: 1; margin-top: 3px; letter-spacing: 0.02em; }
+.pop .r { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; padding-right: 14px; }
+.pop .car { display: flex; align-items: center; gap: 5px; height: 16px; }
+.pop .gap { font-size: 28px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.pop .gap small { font-size: 14px; font-weight: 500; margin-left: 1px; }
+.pop .div { position: absolute; left: 132px; top: 12px; bottom: 12px; width: 2px; background: rgb(21 24 28 / 0.25); }
+.pop .bar { position: absolute; left: 8px; bottom: 5px; height: 3px; border-radius: 2px; background: rgb(21 24 28 / 0.35); transition: width .1s linear; }
+.clear { background: var(--green); } .clear .bar { display: none; } .care { background: var(--orange); }
+.wait { background: var(--red); color: #fff; }
+.wait .lab, .wait .car { color: rgb(255 255 255 / 0.75); }
+.wait .div { background: rgb(255 255 255 / 0.25); } .wait .bar { background: rgb(255 255 255 / 0.45); }
+.more { font-weight: 700; }
+/* class tab on the car number */
+.tab { display: inline-flex; align-items: center; height: 16px; padding: 0 5px 0 4px; border-radius: 3px;
+  background: rgb(21 24 28 / 0.82); color: #E6E8EB; font-weight: 600; letter-spacing: 0.02em; }
+.tab::before { content: ''; width: 4px; height: 10px; border-radius: 1px; background: var(--cls); margin-right: 4px; }
+/* limiter block */
+.lim { width: 84px; height: 58px; border-radius: 8px; background: var(--yellow); color: var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.lim .lab { font-size: 11.9px; font-weight: 500; letter-spacing: 0.04em; color: rgb(21 24 28 / 0.72); }
+.lim .st { font-size: 24px; font-weight: 700; line-height: 1; margin-top: 3px; }
+.lim.fast { background: var(--red); color: #fff; } .lim.fast .lab { color: rgb(255 255 255 / 0.75); }
+/* pit speed guide, 200 x 58 */
+.ps { width: 200px; height: 58px; border-radius: 8px; position: relative; display: flex; color: var(--ink); }
+.ps .c { display: flex; flex-direction: column; justify-content: center; }
+.ps .c1 { width: 112px; padding-left: 14px; }
+.ps .c2 { flex: 1; align-items: center; }
+.ps .lab { font-size: 11.9px; font-weight: 500; letter-spacing: 0.04em; color: rgb(21 24 28 / 0.72); }
+.ps .v { font-size: 24px; font-weight: 700; line-height: 1; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.ps .div { position: absolute; left: 112px; top: 12px; bottom: 14px; width: 2px; background: rgb(21 24 28 / 0.25); }
+.ps .track { position: absolute; left: 8px; right: 8px; bottom: 5px; height: 3px; border-radius: 2px; background: rgb(21 24 28 / 0.18); }
+.ps .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: rgb(21 24 28 / 0.55); }
+.ps .tick { position: absolute; top: -4px; width: 2px; height: 11px; background: #fff; border-radius: 1px; box-shadow: 0 0 0 1px rgb(21 24 28 / 0.5); }
+.ps.red { background: var(--red); color: #fff; } .ps.red .lab { color: rgb(255 255 255 / 0.75); }
+.ps.red .div { background: rgb(255 255 255 / 0.25); } .ps.red .track { background: rgb(255 255 255 / 0.2); }
+.ps.red .fill { background: rgb(255 255 255 / 0.7); }
+.ps.orange { background: var(--orange); } .ps.green { background: var(--green); } .ps.yellow { background: var(--yellow); }
+/* car alongside: edge bars */
+.side { width: 8px; border-radius: 4px; background: transparent; }
+.side.on { background: rgb(255 224 76 / 0.95); }
+.hidden { opacity: 0; }
+table { border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+td, th { padding: 4px 12px; border-bottom: 1px solid #2A313A; text-align: left; }
+th { color: var(--text-3); font-weight: 500; }
+.demo-wrap { min-height: 58px; display: flex; gap: 6px; }
+</style>
+</head>
+<body>
+<h1>Rejoin and pit exit: feature mock-ups</h1>
+<p>Style A (solid fill), native size 280 × 58. Each section shows one feature on its own; they can all be combined.</p>
+
+<h2>Size · current vs 20% bigger (both at real pixel size)</h2>
+<p>Current: pit speed 200 × 58, pop-up 280 × 58. Bigger: pit speed 240 × 70, pop-up 336 × 70, with all text scaled to match.</p>
+<div class="stage" style="flex-direction:column; gap:18px">
+  <div><div id="szOld"></div><div class="cap" style="text-align:left">Current</div></div>
+  <div><div id="szNew" style="zoom:1.2"></div><div class="cap" style="text-align:left">20% bigger</div></div>
+</div>
+
+<h2>Live demo · a car approaching and passing, with the all-clear hold</h2>
+<p>Features 1–3 combined: #27 (a faster purple-class car) with one more car behind it. The gap closes and the colour steps through CARE and WAIT. Once they've passed, it stays green CLEAR for 1.5s, then hides. Loops.</p>
+<div class="stage"><div class="demo-wrap" id="demo"></div></div>
+
+<h2>1 · More cars coming</h2>
+<p>"+n" after the car number counts the other cars inside the clear gap (3.5s), so you can tell one car from a train.</p>
+<div class="stage">
+  <div><div class="pop care"><div class="l"><span class="lab">REJOIN</span><span class="st">CARE</span></div><div class="div"></div><div class="r"><span class="car">#27</span><span class="gap">2.4<small>s</small></span></div><div class="bar" style="width:69%"></div></div><div class="cap">One car</div></div>
+  <div><div class="pop care"><div class="l"><span class="lab">REJOIN</span><span class="st">CARE</span></div><div class="div"></div><div class="r"><span class="car">#27 <span class="more">+2</span></span><span class="gap">2.4<small>s</small></span></div><div class="bar" style="width:69%"></div></div><div class="cap">Two more behind it</div></div>
+</div>
+
+<h2>2 · Class colour (multiclass only)</h2>
+<p>The car number sits in a small dark tab with a class-colour stripe, so it reads on any fill colour. Single-class races stay plain, as in section 1.</p>
+<div class="stage">
+  <div><div class="pop care"><div class="l"><span class="lab">REJOIN</span><span class="st">CARE</span></div><div class="div"></div><div class="r"><span class="car"><span class="tab" style="--cls:#C77DFF">#27</span></span><span class="gap">2.4<small>s</small></span></div><div class="bar" style="width:69%"></div></div><div class="cap">Faster class (purple)</div></div>
+  <div><div class="pop wait"><div class="l"><span class="lab">PIT EXIT</span><span class="st">WAIT</span></div><div class="div"></div><div class="r"><span class="car"><span class="tab" style="--cls:#FF9F1C">#8</span> <span class="more">+1</span></span><span class="gap">1.1<small>s</small></span></div><div class="bar" style="width:31%"></div></div><div class="cap">Same class (orange) with +1</div></div>
+  <div><div class="pop clear"><div class="l"><span class="lab">REJOIN</span><span class="st">CLEAR</span></div><div class="div"></div><div class="r"><span class="car"><span class="tab" style="--cls:#4DB2FF">#61</span></span><span class="gap">5.2<small>s</small></span></div><div class="bar" style="width:100%"></div></div><div class="cap">Clear</div></div>
+</div>
+
+<h2>3 · All-clear hold</h2>
+<p>When the last car passes, it doesn't just vanish: it stays green for 1.5s with no car or gap, then hides. See the live demo.</p>
+<div class="stage">
+  <div><div class="pop wait"><div class="l"><span class="lab">REJOIN</span><span class="st">WAIT</span></div><div class="div"></div><div class="r"><span class="car">#27</span><span class="gap">0.3<small>s</small></span></div><div class="bar" style="width:9%"></div></div><div class="cap">Car arriving</div></div>
+  <div><div class="pop clear"><div class="l"><span class="lab">REJOIN</span><span class="st">CLEAR</span></div><div class="div"></div><div class="r"><span class="car"></span><span class="gap"></span></div><div class="bar" style="width:calc(100% - 16px)"></div></div><div class="cap">Passed · held 1.5s</div></div>
+  <div><div class="pop clear hidden"></div><div class="cap">Then hides</div></div>
+</div>
+
+<h2>4 · Pit speed guide (replaces the limiter block)</h2>
+<p>One block covers pit speed and the limiter, from the pit entry lane to pit exit. The big number is how far over (+) or under (−) the pit limit you are. The bar is your speed, and the white tick is the limit, so you brake until the bar's end meets the tick.</p>
+<p>Colour: <b>red</b> more than 5 over · <b>orange</b> up to 5 over · <b>yellow</b> at or under but limiter off · <b>green</b> at or under with the limiter on. It hides once the limiter is on and you're at or under the limit, after a 1s green "ON" to confirm. It's hidden in your pit box, and it comes back on pit road if the limiter goes off or you go over.</p>
+
+<h3 style="font-size:13px;font-weight:600;margin:16px 0 6px;color:#9AA3AD">Live demo · braking into pit entry (limit 60 km/h)</h3>
+<div class="stage"><div class="demo-wrap" id="pitdemo"></div></div>
+
+<div class="stage" style="margin-top:12px">
+  <div><div id="ps1"></div><div class="cap">Entry, way too fast</div></div>
+  <div><div id="ps2"></div><div class="cap">Nearly there</div></div>
+  <div><div id="ps3"></div><div class="cap">Under, limiter still off</div></div>
+  <div><div id="ps4"></div><div class="cap">Limiter on · 1s then hides</div></div>
+  <div><div class="row"><div id="ps5"></div><div class="pop care"><div class="l"><span class="lab">PIT EXIT</span><span class="st">CARE</span></div><div class="div"></div><div class="r"><span class="car">#8</span><span class="gap">2.1<small>s</small></span></div><div class="bar" style="width:60%"></div></div></div><div class="cap">Leaving the box, limiter forgotten</div></div>
+</div>
+
+<h2>5 · Car alongside</h2>
+<p>A yellow bar outside the pop-up on the side a car is alongside, from iRacing's spotter data. Shown only while the pop-up is up.</p>
+<div class="stage">
+  <div><div class="row"><div class="side on"></div><div class="pop wait"><div class="l"><span class="lab">REJOIN</span><span class="st">WAIT</span></div><div class="div"></div><div class="r"><span class="car">#27</span><span class="gap">0.2<small>s</small></span></div><div class="bar" style="width:6%"></div></div><div class="side"></div></div><div class="cap">Car on your left</div></div>
+  <div><div class="row"><div class="side on"></div><div class="pop wait"><div class="l"><span class="lab">REJOIN</span><span class="st">WAIT</span></div><div class="div"></div><div class="r"><span class="car">#27</span><span class="gap">0.1<small>s</small></span></div><div class="bar" style="width:3%"></div></div><div class="side on"></div></div><div class="cap">Cars both sides</div></div>
+</div>
+
+<h2>6 · Separate thresholds for pit exit</h2>
+<p>At pit exit you're accelerating from pit speed, so it warns earlier. Same car, same 4.2s gap: CLEAR when rejoining, CARE at pit exit.</p>
+<div class="stage">
+  <div><div class="pop clear"><div class="l"><span class="lab">REJOIN</span><span class="st">CLEAR</span></div><div class="div"></div><div class="r"><span class="car">#27</span><span class="gap">4.2<small>s</small></span></div><div class="bar" style="width:calc(100% - 16px)"></div></div><div class="cap">Rejoin</div></div>
+  <div><div class="pop care"><div class="l"><span class="lab">PIT EXIT</span><span class="st">CARE</span></div><div class="div"></div><div class="r"><span class="car">#27</span><span class="gap">4.2<small>s</small></span></div><div class="bar" style="width:84%"></div></div><div class="cap">Pit exit</div></div>
+</div>
+<table>
+  <tr><th></th><th>CLEAR</th><th>CARE</th><th>WAIT</th></tr>
+  <tr><td>Rejoin (your current benofficial2 settings)</td><td>over 3.5s</td><td>1.5–3.5s</td><td>under 1.5s</td></tr>
+  <tr><td>Pit exit (suggested)</td><td>over 5.0s</td><td>2.5–5.0s</td><td>under 2.5s</td></tr>
+</table>
+
+<script>
+(function () {
+  const el = document.getElementById('demo');
+  const CLEAR = 3.5, CARE = 1.5;
+  let t = 0;
+  function frame() {
+    // 0-6s: gap 6.0 -> 0, 6-7.5s: hold clear, 7.5-9s: hidden
+    t = (t + 0.1) % 9;
+    let html = '';
+    if (t < 6) {
+      const g = Math.max(0.05, 6 - t);
+      const st = g >= CLEAR ? 'clear' : g >= CARE ? 'care' : 'wait';
+      const more = g < 5 ? ' <span class="more">+1</span>' : '';
+      const w = Math.round(264 * Math.min(g / CLEAR, 1));
+      html = '<div class="pop ' + st + '"><div class="l"><span class="lab">REJOIN</span><span class="st">' + st.toUpperCase() +
+        '</span></div><div class="div"></div><div class="r"><span class="car"><span class="tab" style="--cls:#C77DFF">#27</span>' + more +
+        '</span><span class="gap">' + g.toFixed(1) + '<small>s</small></span></div><div class="bar" style="width:' + w + 'px"></div></div>';
+    } else if (t < 7.5) {
+      html = '<div class="pop clear"><div class="l"><span class="lab">REJOIN</span><span class="st">CLEAR</span></div><div class="div"></div><div class="r"><span class="car"></span><span class="gap"></span></div><div class="bar" style="width:264px"></div></div>';
+    }
+    el.innerHTML = html;
+  }
+  frame();
+  setInterval(frame, 100);
+})();
+
+// Pit speed guide. Bar scale: limit-20 at the left, limit+60 at the right, so the tick sits at 25%.
+function pitSpeed(speed, limit, where, limiterOn) {
+  const d = Math.round(speed - limit);
+  const cls = d > 5 ? 'red' : d > 0 ? 'orange' : limiterOn ? 'green' : 'yellow';
+  const pct = Math.max(2, Math.min(100, (speed - (limit - 20)) / 80 * 100));
+  const txt = d > 0 ? '+' + d : d < 0 ? '−' + (-d) : '0';
+  return '<div class="ps ' + cls + '"><div class="c c1"><span class="lab">' + where + '</span><span class="v">' + txt +
+    '</span></div><div class="div"></div><div class="c c2"><span class="lab">LIMITER</span><span class="v">' + (limiterOn ? 'ON' : 'OFF') +
+    '</span></div><div class="track"><div class="fill" style="width:' + pct + '%"></div><div class="tick" style="left:25%"></div></div></div>';
+}
+document.getElementById('ps1').innerHTML = pitSpeed(104, 60, 'PIT ENTRY', false);
+document.getElementById('ps2').innerHTML = pitSpeed(63, 60, 'PIT ENTRY', false);
+document.getElementById('ps3').innerHTML = pitSpeed(57, 60, 'PIT ENTRY', false);
+document.getElementById('ps4').innerHTML = pitSpeed(59, 60, 'PIT LANE', true);
+document.getElementById('ps5').innerHTML = pitSpeed(42, 60, 'PIT LANE', false);
+
+// Size comparison: pit speed box + pit exit pop-up, as they'd appear leaving the pits.
+(function () {
+  const pop = '<div class="pop care"><div class="l"><span class="lab">PIT EXIT</span><span class="st">CARE</span></div><div class="div"></div>' +
+    '<div class="r"><span class="car"><span class="more">+1</span> <span class="tab" style="--cls:#C77DFF">#27</span></span><span class="gap">2.4<small>s</small></span></div>' +
+    '<div class="bar" style="width:48%"></div></div>';
+  const both = '<div class="row">' + pitSpeed(66, 60, 'PIT LANE', false) + pop + '</div>';
+  document.getElementById('szOld').innerHTML = both;
+  document.getElementById('szNew').innerHTML = both;
+})();
+
+(function () {
+  const el = document.getElementById('pitdemo');
+  let t = 0;
+  function frame() {
+    // 0-4s brake 140 -> 57, 4-4.8s coast at 57 limiter off, 4.8-5.8s limiter on (green hold), 5.8-7s hidden
+    t = (t + 0.1) % 7;
+    if (t < 4) {
+      const e = t / 4;
+      el.innerHTML = pitSpeed(140 - 83 * (1 - Math.pow(1 - e, 2)), 60, 'PIT ENTRY', false);
+    } else if (t < 4.8) el.innerHTML = pitSpeed(57, 60, 'PIT ENTRY', false);
+    else if (t < 5.8) el.innerHTML = pitSpeed(59, 60, 'PIT LANE', true);
+    else el.innerHTML = '';
+  }
+  frame();
+  setInterval(frame, 100);
+})();
+</script>
+</body>
+</html>

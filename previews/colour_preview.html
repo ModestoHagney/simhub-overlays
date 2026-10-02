@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Colour Preview</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap">
+<style>
+body { margin:0; background:#1c2128; color:#E6E8EB; font-family:"Segoe UI",sans-serif; }
+.bar { position:sticky; top:0; z-index:2; background:#1c2128; padding:12px 16px; border-bottom:1px solid #2a313a; display:flex; flex-direction:column; gap:8px; }
+.line { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.line .k { width:90px; font-size:13px; color:#9aa3ad; }
+.bar button { background:#262d36; color:#E6E8EB; border:1px solid #3a4450; border-radius:6px; padding:6px 10px; font-size:14px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+.bar button.on { border-color:#E6E8EB; background:#333b46; }
+.sw { width:12px; height:12px; border-radius:3px; display:inline-block; }
+.note { font-size:13px; color:#9aa3ad; }
+.stage { padding:28px 24px; transition:background .2s; }
+.dash { width:920px; font-family:"Chakra Petch",sans-serif; font-variant-numeric:tabular-nums; color:var(--text); }
+.blocks { display:flex; gap:8px; }
+.blk { background:var(--panel); border-radius:10px; padding:6px 4px; display:flex; }
+.cell { padding:0 14px; text-align:center; white-space:nowrap; }
+.cell + .cell { border-left:1px solid var(--line); }
+.cell .l { font-size:15px; color:var(--label); line-height:1.35; }
+.cell .v { font-size:25px; font-weight:600; line-height:1.3; }
+.rel { background:var(--panel); border-radius:12px; padding:6px 0; margin:8px 0; }
+.row { display:grid; grid-template-columns:var(--sw,5px) 36px 40px 58px minmax(0,1fr) 44px 30px 76px 58px 52px 20px 100px 64px; align-items:center; gap:7px; height:40px; margin:0 6px; padding:0 12px 0 8px; border-radius:7px; font-size:21px; }
+.badge { border-radius:5px; text-align:center; font-weight:600; line-height:30px; height:30px; }
+.dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:9px; vertical-align:middle; position:relative; top:-2px; }
+.row.me { background:var(--me); }
+.stripe { height:26px; border-radius:2px; }
+.r { text-align:right; } .c { text-align:center; }
+.sm { font-size:17px; } .xs { font-size:15px; font-weight:700; }
+.lic { font-size:17px; font-weight:600; text-align:center; border-radius:6px; padding:3px 0; }
+.name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.div { height:1px; background:var(--line); margin:6px 14px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="line"><span class="k">Palette</span><span id="pal" style="display:contents"></span></div>
+  <div class="line"><span class="k">Pickers</span>
+    <label class="note">Panel <input type="color" id="c_panel"></label>
+    <label class="note">Your row <input type="color" id="c_me"></label>
+    <label class="note">Accent <input type="color" id="c_acc"></label>
+    <label class="note">Text <input type="color" id="c_text"></label>
+    <label class="note">Labels <input type="color" id="c_label"></label>
+    <label class="note">Dividers <input type="color" id="c_line"></label>
+    <span class="note">(editing any picker switches to Custom, starting from the current palette)</span>
+  </div>
+  <div class="line"><span class="k">Transparency</span><input type="range" id="op" min="55" max="100" step="1" value="85" style="width:220px"><span id="opv" class="note"></span></div>
+  <div class="line"><span class="k">Values</span><code id="vals" class="note" style="user-select:all"></code></div>
+  <div class="line"><span class="k">Class colour</span><span id="cs" style="display:contents"></span></div>
+  <div class="line"><span class="k">Car</span><span id="car" style="display:contents"></span><span class="note">(settings block only shows what the car has)</span></div>
+  <div class="line"><span class="k">Simulate</span><span id="sim" style="display:contents"></span></div>
+  <div class="line"><span class="k">Wheel mode</span><span id="mode" style="display:contents"></span></div>
+  <div class="line"><span class="k">Classes</span><span id="mc" style="display:contents"></span></div>
+  <div class="line"><span class="k">Corner fix</span><span id="cf" style="display:contents"></span></div>
+  <div class="line"><span class="k">Stripe / tab</span>
+    <span id="sp" style="display:contents"></span>
+    <label class="note">Width <input type="range" id="s_w" min="2" max="48" step="1" value="34"> <span id="s_wv"></span></label>
+    <label class="note">Height <input type="range" id="s_h" min="10" max="40" step="1" value="34"> <span id="s_hv"></span></label>
+    <label class="note">Edge offset <input type="range" id="s_x" min="0" max="16" step="1" value="0"> <span id="s_xv"></span></label>
+    <label class="note"><input type="checkbox" id="s_r" checked> Rounded</label>
+  </div>
+  <div class="line"><span class="k">Position #</span>
+    <label class="note">Offset <input type="range" id="s_px" min="-24" max="16" step="1" value="0"> <span id="s_pxv"></span></label>
+    <span class="note">(moves the position number left or right without shifting anything else)</span>
+  </div>
+  <div class="line"><span class="k">Backdrop</span><span id="bd" style="display:contents"></span><span class="note">(simulates what's behind the overlay in game)</span></div>
+  <div class="note" id="note"></div>
+</div>
+<div class="stage" id="stage"><div class="dash" id="dash"></div></div>
+<script>
+const PAL = {
+  Slate:    { rgb:'15,19,24', me:'40,56,74', line:'#2a313a', label:'#7c8591', text:'#E6E8EB', sub:'#D5D9DE', pos:'#9aa3ad', acc:'#F5B83D', note:'Cool blue-grey, amber accent. What the mockups used.' },
+  Carbon:   { rgb:'12,12,12', me:'58,58,58', line:'#2e2e2e', label:'#8a8a8a', text:'#F2F2F2', sub:'#DCDCDC', pos:'#a0a0a0', acc:'#FF4438', note:'Neutral black, red accent. Red accent sits close to the red lap-ahead / losing-time colour.' },
+  Midnight: { rgb:'10,18,32', me:'22,52,78', line:'#1e2c40', label:'#6f86a3', text:'#E3ECF7', sub:'#CBD8E8', pos:'#8fa4bf', acc:'#35D0E8', note:'Deep navy, cyan accent.' },
+  Paddock:  { rgb:'26,21,18', me:'70,48,30', line:'#3a302a', label:'#9a8b7e', text:'#F1EBE4', sub:'#E0D6CC', pos:'#b3a497', acc:'#FF8A2A', note:'Warm dark brown, orange accent.' },
+  Lime:     { rgb:'14,16,14', me:'44,56,30', line:'#2a3226', label:'#7f8a78', text:'#EAF0E6', sub:'#D6DDD2', pos:'#9ca696', acc:'#B6FF3B', note:'Near-black, electric lime accent. Lime sits close to the green gaining-time colour.' },
+  Stealth:  { rgb:'0,0,0', me:'38,38,38', line:'#262626', label:'#6e6e6e', text:'#FFFFFF', sub:'#CFCFCF', pos:'#8c8c8c', acc:'#FFFFFF', note:'Pure black and white, no accent colour. Only status colours stand out.' },
+  'Racing green': { rgb:'10,32,22', me:'22,70,46', line:'#1d3a2b', label:'#7fa08e', text:'#EEF4EF', sub:'#D5E2D9', pos:'#9bb8a7', acc:'#E8C15A', note:'British racing green with a gold accent.' },
+  Crimson:  { rgb:'34,10,14', me:'92,24,34', line:'#43202a', label:'#a88088', text:'#F7ECEE', sub:'#E8D6DA', pos:'#c29aa2', acc:'#FFFFFF', note:'Deep red panels, white accent.' },
+  Synthwave:{ rgb:'24,14,44', me:'70,30,96', line:'#35255a', label:'#9a8cc0', text:'#F2EEFF', sub:'#DCD4F4', pos:'#b0a4d8', acc:'#FF3EA5', note:'Dark violet with a hot pink accent.' },
+  Steel:    { rgb:'40,44,52', me:'70,76,88', line:'#4a505c', label:'#a4abb6', text:'#FFFFFF', sub:'#E6E9ED', pos:'#c3c8cf', acc:'#FFD60A', note:'Lighter gunmetal panels, yellow accent.' },
+  Custom:   { rgb:'15,19,24', me:'40,56,74', line:'#2a313a', label:'#7c8591', text:'#E6E8EB', sub:'#D5D9DE', pos:'#9aa3ad', acc:'#F5B83D', note:'Your own mix. Use the pickers below.' }
+};
+const BACKDROPS = { 'Night track':'#15191e', 'Mid':'#3A4450', 'Bright day':'#a9b6c2', 'Sky / grass':'linear-gradient(180deg,#7fb0e0 0%,#7fb0e0 45%,#5f8f4a 45%,#5f8f4a 100%)' };
+const LC = { A:'#2F9BFF', B:'#3DDC84', C:'#F5D547', D:'#FF9F1C', R:'#FF5A4E' };
+const G='#3DDC84', RD='#FF6B5E', BL='#4DB2FF', PU='#C77DFF';
+const ROWS = [
+  { p:1, c:'#F5B83D', n:'7', nm:'Marco Rossi', lic:'A', sr:'4.1', ir:'6.8k', irc:'+41', ty:'S', ll:'1:41.88', lc:PU, gap:'-14.2' },
+  'div',
+  { p:3, g:1, c:'#F5B83D', n:'22', nm:'Jake Carter', lic:'A', sr:'3.1', ir:'3.4k', irc:'+18', ty:'S', ll:'1:42.40', gap:'2.8', lap:RD, gc:RD },
+  { p:4, g:-1, c:'#F5B83D', n:'51', nm:'Lucas Moreau', lic:'B', sr:'2.8', ir:'2.9k', irc:'+6', ty:'S', ll:'1:42.95', lc:G, gap:'1.4', gc:G },
+  { p:2, c:'#5DA9E9', n:'114', nm:'Kenji Tanaka', lic:'C', sr:'2.1', ir:'1.6k', irc:'-4', ty:'W', ll:'1:48.10', gap:'0.6', lap:BL },
+  { me:1, p:5, g:2, c:'#F5B83D', n:'27', nm:'You', lic:'A', sr:'2.9', ir:'2.6k', irc:'+12', ty:'S', ll:'1:42.61', lc:G, gap:'' },
+  { p:6, g:-2, c:'#F5B83D', n:'3', nm:'Sam Whitfield', lic:'B', sr:'3.4', ir:'2.2k', irc:'-9', ty:'S', ll:'1:43.02', gap:'0.9', out:1, gc:RD },
+  { p:9, c:'#5DA9E9', n:'88', nm:'Ana Costa', lic:'D', sr:'1.7', ir:'1.1k', irc:'-15', ty:'S', ll:'1:49.30', gap:'2.3', lap:BL },
+  { p:7, g:3, c:'#F5B83D', n:'64', nm:'Tom Becker', lic:'R', sr:'2.4', ir:'1.9k', irc:'+3', ty:'W', ll:'1:43.55', gap:'4.1', gc:G }
+];
+const blk = cells => '<div class="blk">' + cells.map(c => '<div class="cell"><div class="l">' + c[0] + '</div><div class="v" style="color:' + (c[2] || 'var(--text)') + '">' + c[1] + '</div></div>').join('') + '</div>';
+let CS = 'Edge tab';
+let ST = { w: 34, h: 34, place: 'Flush edge', round: true, x: 0, px: 0 };
+const REST = '40px 58px minmax(0,1fr) 44px 30px 76px 58px 52px 20px 100px 64px';
+let MC = true, CF = 'More padding';
+function rowHead(r, i) {
+  const edge = -6 + ST.x;
+  const r0 = Math.min(ST.w / 2, 6) + 'px';
+  const box = (left, w, rad, inner, bg, fg) => '<div style="position:absolute;left:' + left + 'px;top:50%;transform:translateY(-50%);width:' + w + 'px;height:' + ST.h + 'px;border-radius:' + rad + ';background:' + (bg || r.c) + ';color:' + (fg || '#15181c') + ';font-weight:600;display:flex;align-items:center;justify-content:center">' + (inner || '') + '</div>';
+  let deco = '';
+  if (CS === 'Stripe') {
+    const flush = ST.place === 'Flush edge';
+    const left = flush ? edge : ST.place === 'After position' ? 58 - ST.w / 2 : 8;
+    deco = box(left, ST.w, !ST.round ? '0' : flush ? '0 ' + r0 + ' ' + r0 + ' 0' : r0);
+  } else if (CS === 'Edge tab') {
+    const first = i === 0, last = i === ROWS.length - 1, fix = CF === 'Round tab corners' && ST.x === 0;
+    const tl = fix && first ? '8px' : '0', bl = fix && last ? '8px' : '0';
+    const rad = ST.round ? tl + ' ' + r0 + ' ' + r0 + ' ' + bl : tl + ' 0 0 ' + bl;
+    const bg = MC ? r.c : (r.me ? 'var(--acc)' : '#3A424D');
+    const fg = MC || r.me ? '#15181c' : '#E6E8EB';
+    deco = box(edge, ST.w, rad, '<span style="transform:translateX(' + ST.px + 'px)">' + r.p + '</span>', bg, fg);
+  }
+  const pos = CS === 'Edge tab' ? '<div></div>'
+    : CS === 'Position badge' ? '<div class="badge" style="background:' + r.c + ';color:#15181c">' + r.p + '</div>'
+    : '<div class="r" style="position:relative;z-index:1;transform:translateX(' + ST.px + 'px);font-weight:600;color:' + (r.me ? 'var(--acc)' : 'var(--pos)') + '">' + r.p + '</div>';
+  const tint = CS === 'Row tint' && !r.me ? 'background:' + r.c + '26;' : '';
+  if (CS === 'Edge tab') {
+    const spacer = Math.max(0, ST.x + ST.w - 14);
+    return '<div class="row' + (r.me ? ' me' : '') + '" style="position:relative;grid-template-columns:' + spacer + 'px ' + REST + '">' + deco + '<div></div>';
+  }
+  return '<div class="row' + (r.me ? ' me' : '') + '" style="position:relative;' + tint + 'grid-template-columns:5px 36px ' + REST + '">' + deco + '<div></div>' + pos;
+}
+const row = (r, i) => r === 'div' ? '<div class="div"></div>' :
+  rowHead(r, i) +
+  '<div class="sm" style="color:' + ((r.g || 0) > 0 ? G : RD) + '">' + (r.g ? (r.g > 0 ? '▲' + r.g : '▼' + (-r.g)) : '') + '</div>' +
+  (CS === 'Number badge'
+    ? '<div class="badge" style="background:' + r.c + ';color:#15181c">' + r.n + '</div>'
+    : '<div style="color:' + (CS === 'Coloured number' ? r.c : (r.lap || 'var(--label)')) + ';' + (CS === 'Coloured number' ? 'font-weight:600' : '') + '">#' + r.n + '</div>') +
+  '<div class="name" style="color:' + (r.me ? '#fff' : (r.lap || 'var(--sub)')) + ';' + (r.me ? 'font-weight:600' : '') + '">' + (CS === 'Dot' ? '<span class="dot" style="background:' + r.c + '"></span>' : '') + r.nm + '</div>' +
+  '<div class="xs c" style="color:' + G + '">' + (r.out ? 'OUT' : '') + '</div>' +
+  '<div></div>' +
+  '<div class="lic" style="color:' + LC[r.lic] + ';background:' + LC[r.lic] + '33">' + r.lic + ' ' + r.sr + '</div>' +
+  '<div class="r sm" style="color:#C4CAD1">' + r.ir + '</div>' +
+  '<div class="sm" style="color:' + (r.irc[0] === '+' ? G : RD) + '">' + r.irc + '</div>' +
+  '<div class="sm c" style="font-weight:600;color:' + (r.ty === 'W' ? BL : RD) + '">' + r.ty + '</div>' +
+  '<div class="r" style="color:' + (r.lc || 'var(--pos)') + '">' + r.ll + '</div>' +
+  '<div class="r" style="font-weight:600;color:' + (r.gc || 'var(--text)') + '">' + r.gap + '</div></div>';
+const CARS = {
+  'GT3': [['BB', '54.2'], ['TC', '3'], ['ABS', '5']],
+  'Formula': [['BB', '56.0'], ['ARB F', '3'], ['ARB R', '2'], ['Diff', '5']],
+  'F1 (W13)': [['BB', '56.5'], ['Diff E', '7'], ['Diff M', '5'], ['Diff X', '8'], ['EB', '3'], ['Deploy', 'Bal'], ['Regen', '4'], ['Mix', '2'], ['BB mig', '3']],
+  'GTP / LMDh': [['BB', '53.8'], ['TC', '4'], ['TC2', '3'], ['ABS', '6'], ['Map', '5'], ['Deploy', '2'], ['Regen', '3'], ['Mix', '1'], ['ARB F', '4']],
+  'MX-5': []
+};
+let CAR = 'GT3';
+const SLOTS = 5;
+let RECENT = null, recentTimer = null;
+const MODES = [
+  { name: 'Mode 1', col: '#FFFFFF', L: 'BB', R: 'TC' },
+  { name: 'Mode 2', col: '#FFD60A', L: 'ABS', R: 'Map' },
+  { name: 'Mode 3', col: '#40E0D0', L: 'Deploy', R: 'Regen' }
+];
+let MODE = 0, modeFlash = false, modeTimer = null;
+function settingsBlock() {
+  const list = CARS[CAR];
+  if (!list.length) return '';
+  const m = MODES[MODE];
+  const wheel = [m.L, m.R].filter(n => list.some(s => s[0] === n));
+  let shown = list.slice(0, SLOTS);
+  const pull = name => {
+    if (shown.some(s => s[0] === name)) return;
+    for (let i = shown.length - 1; i >= 0; i--) {
+      if (!wheel.includes(shown[i][0]) && shown[i][0] !== RECENT) { shown[i] = list.find(s => s[0] === name); return; }
+    }
+  };
+  wheel.forEach(pull);
+  if (RECENT) pull(RECENT);
+  return '<div class="blk" style="' + (modeFlash ? 'outline:2px solid ' + m.col + ';outline-offset:-2px;' : '') + '">' + shown.map(s => {
+    const hot = s[0] === RECENT;
+    const tag = s[0] === m.L ? 'L' : s[0] === m.R ? 'R' : '';
+    return '<div class="cell" style="position:relative;width:66px;padding:0 6px;' + (hot ? 'background:rgba(245,184,61,0.22);border-radius:6px;' : '') + '">' +
+      (tag ? '<span style="position:absolute;top:1px;' + (tag === 'L' ? 'left:3px' : 'right:3px') + ';font-size:11px;font-weight:700;line-height:14px;padding:0 4px;border-radius:3px;background:' + m.col + ';color:#15181c">' + tag + '</span>' : '') +
+      '<div class="l" style="' + (hot ? 'color:var(--acc)' : '') + '">' + s[0] + '</div><div class="v" style="' + (hot ? 'color:var(--acc)' : '') + '">' + s[1] + '</div></div>';
+  }).join('') + '</div>';
+}
+function setMode(i) {
+  MODE = i; modeFlash = true;
+  clearTimeout(modeTimer);
+  modeTimer = setTimeout(() => { modeFlash = false; renderDash(); }, 3000);
+  renderDash(); markMode();
+}
+function markMode() { document.querySelectorAll('#mode button[data-i]').forEach(b => b.classList.toggle('on', +b.dataset.i === MODE)); }
+function turnWheel(side) { const n = MODES[MODE][side]; if (CARS[CAR].some(s => s[0] === n)) simulate(n); }
+function simulate(name) {
+  RECENT = name;
+  clearTimeout(recentTimer);
+  recentTimer = setTimeout(() => { RECENT = null; renderDash(); }, 4000);
+  renderDash();
+}
+function renderSim() {
+  const hidden = CARS[CAR].slice(SLOTS);
+  document.getElementById('sim').innerHTML = hidden.length
+    ? hidden.map(s => '<button onclick="simulate(\'' + s[0] + '\')">Adjust ' + s[0] + '</button>').join('')
+    : '<span class="note">(this car has no hidden settings)</span>';
+}
+const renderDash = () => document.getElementById('dash').innerHTML =
+  '<div class="blocks">' + blk([['SoF', '2.4k'], ['Left', '23:14'], ['Lap', '12 / 30'], ['Pos', 'P5 / 18']]) +
+  '<div style="flex:1"></div>' + blk([['Inc', '4/17']]) + '</div>' +
+  '<div class="rel" style="' + (CF === 'Smaller panel radius' ? 'border-radius:8px;' : CF === 'More padding' ? 'padding:12px 0;' : '') + '">' + ROWS.map(row).join('') + '</div>' +
+  '<div class="blocks">' + blk([['Track', '34°'], ['Air', '22°'], ['Usage', '57%'], ['Wet', 'Dry']]) + '<div style="flex:1"></div>' +
+  blk([['Current', '1:02.40'], ['Delta', '−0.23', G], ['Best', '1:42.31'], ['Class best', '1:41.88', PU]]) + '</div>' +
+  '<div class="blocks" style="margin-top:8px">' +
+  blk([['Fuel', '42.1 L'], ['Per lap', '2.84'], ['Laps', '14.8'], ['Add', '18.2 L'], ['Stops', '1'], ['Window', 'L18']]) +
+  '<div style="flex:1"></div>' + settingsBlock() + '</div>';
+let P = 'Slate', B = 'Mid';
+const hex = rgb => '#' + rgb.split(',').map(n => (+n).toString(16).padStart(2, '0')).join('');
+const rgbOf = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)).join(',');
+function syncPickers() {
+  const p = PAL[P];
+  document.getElementById('c_panel').value = hex(p.rgb);
+  document.getElementById('c_me').value = hex(p.me);
+  ['acc', 'text', 'label', 'line'].forEach(k => document.getElementById('c_' + k).value = p[k]);
+}
+['panel', 'me', 'acc', 'text', 'label', 'line'].forEach(k => document.getElementById('c_' + k).oninput = () => {
+  if (P !== 'Custom') { PAL.Custom = Object.assign({}, PAL[P], { note: PAL.Custom.note }); P = 'Custom'; }
+  const v = document.getElementById('c_' + k).value;
+  if (k === 'panel') PAL.Custom.rgb = rgbOf(v);
+  else if (k === 'me') PAL.Custom.me = rgbOf(v);
+  else PAL.Custom[k] = v;
+  if (k === 'text') { PAL.Custom.sub = v; }
+  apply(true);
+});
+function apply(fromPicker) {
+  if (!fromPicker) syncPickers();
+  const p = PAL[P], a = document.getElementById('op').value / 100, d = document.getElementById('dash').style;
+  document.getElementById('vals').textContent = P + ' | panel ' + hex(p.rgb) + ' @ ' + Math.round(a * 100) + '% | your row ' + hex(p.me) + ' | accent ' + p.acc + ' | text ' + p.text + ' | labels ' + p.label + ' | dividers ' + p.line;
+  d.setProperty('--panel', 'rgba(' + p.rgb + ',' + a + ')');
+  d.setProperty('--me', 'rgba(' + p.me + ',' + Math.min(1, a + 0.09) + ')');
+  ['line', 'label', 'text', 'sub', 'pos', 'acc'].forEach(k => d.setProperty('--' + k, p[k]));
+  document.getElementById('stage').style.background = BACKDROPS[B];
+  document.getElementById('opv').textContent = Math.round(a * 100) + '% opaque';
+  document.getElementById('note').textContent = P + ': ' + p.note;
+  document.querySelectorAll('#pal button').forEach(b => b.classList.toggle('on', b.dataset.k === P));
+  document.querySelectorAll('#bd button').forEach(b => b.classList.toggle('on', b.dataset.k === B));
+}
+document.getElementById('pal').innerHTML = Object.keys(PAL).map(k => '<button data-k="' + k + '"><span class="sw" style="background:rgb(' + PAL[k].rgb + ');border:1px solid #555"></span><span class="sw" style="background:' + PAL[k].acc + '"></span>' + k + '</button>').join('');
+document.getElementById('bd').innerHTML = Object.keys(BACKDROPS).map(k => '<button data-k="' + k + '">' + k + '</button>').join('');
+document.querySelectorAll('#pal button').forEach(b => b.onclick = () => { P = b.dataset.k; apply(); });
+document.querySelectorAll('#bd button').forEach(b => b.onclick = () => { B = b.dataset.k; apply(); });
+document.getElementById('op').oninput = apply;
+document.getElementById('cs').innerHTML = ['Stripe', 'Edge tab', 'Row tint', 'Coloured number', 'Number badge', 'Position badge', 'Dot'].map(k => '<button data-k="' + k + '">' + k + '</button>').join('');
+const markCs = () => document.querySelectorAll('#cs button').forEach(b => b.classList.toggle('on', b.dataset.k === CS));
+document.querySelectorAll('#cs button').forEach(b => b.onclick = () => {
+  CS = b.dataset.k;
+  const w = document.getElementById('s_w');
+  if (CS === 'Edge tab' && +w.value < 24) w.value = 34;
+  if (CS === 'Stripe' && +w.value > 12) w.value = 5;
+  stripeUi();
+  markCs();
+});
+document.getElementById('sp').innerHTML = ['Inset', 'Flush edge', 'After position'].map(k => '<button data-k="' + k + '">' + k + '</button>').join('');
+function stripeUi() {
+  ST.w = +document.getElementById('s_w').value;
+  ST.h = +document.getElementById('s_h').value;
+  ST.round = document.getElementById('s_r').checked;
+  ST.x = +document.getElementById('s_x').value;
+  ST.px = +document.getElementById('s_px').value;
+  document.getElementById('s_xv').textContent = ST.x + 'px';
+  document.getElementById('s_pxv').textContent = (ST.px > 0 ? '+' : '') + ST.px + 'px';
+  document.getElementById('s_wv').textContent = ST.w + 'px';
+  document.getElementById('s_hv').textContent = ST.h + 'px';
+  document.querySelectorAll('#sp button').forEach(b => b.classList.toggle('on', b.dataset.k === ST.place));
+  renderDash();
+}
+document.querySelectorAll('#sp button').forEach(b => b.onclick = () => { ST.place = b.dataset.k; stripeUi(); });
+['s_w', 's_h', 's_r', 's_x', 's_px'].forEach(id => document.getElementById(id).oninput = stripeUi);
+document.getElementById('mc').innerHTML = ['Multiclass', 'Single class'].map(k => '<button data-k="' + k + '">' + k + '</button>').join('');
+document.getElementById('cf').innerHTML = ['None', 'Round tab corners', 'Smaller panel radius', 'More padding'].map(k => '<button data-k="' + k + '">' + k + '</button>').join('');
+function markToggles() {
+  document.querySelectorAll('#mc button').forEach(b => b.classList.toggle('on', (b.dataset.k === 'Multiclass') === MC));
+  document.querySelectorAll('#cf button').forEach(b => b.classList.toggle('on', b.dataset.k === CF));
+}
+document.querySelectorAll('#mc button').forEach(b => b.onclick = () => { MC = b.dataset.k === 'Multiclass'; renderDash(); markToggles(); });
+document.querySelectorAll('#cf button').forEach(b => b.onclick = () => { CF = b.dataset.k; renderDash(); markToggles(); });
+document.getElementById('car').innerHTML = Object.keys(CARS).map(k => '<button data-k="' + k + '">' + k + '</button>').join('');
+const markCar = () => document.querySelectorAll('#car button').forEach(b => b.classList.toggle('on', b.dataset.k === CAR));
+document.querySelectorAll('#car button').forEach(b => b.onclick = () => { CAR = b.dataset.k; RECENT = null; renderDash(); markCar(); renderSim(); });
+markCar();
+renderSim();
+document.getElementById('mode').innerHTML = MODES.map((m, i) => '<button data-i="' + i + '" onclick="setMode(' + i + ')"><span class="sw" style="background:' + m.col + '"></span>' + m.name + ' (L ' + m.L + ', R ' + m.R + ')</button>').join('') +
+  '<button onclick="turnWheel(\'L\')">Turn left wheel</button><button onclick="turnWheel(\'R\')">Turn right wheel</button>';
+markMode();
+markToggles();
+stripeUi();
+markCs();
+apply();
+</script>
+</body>
+</html>

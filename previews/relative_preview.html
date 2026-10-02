@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Relative Preview</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap">
+<style>
+body { margin:0; background:#1c2128; color:#E6E8EB; font-family:"Segoe UI",sans-serif; }
+.bar { position:sticky; top:0; z-index:2; background:#1c2128; padding:12px 16px; border-bottom:1px solid #2a313a; display:flex; flex-direction:column; gap:8px; }
+.line { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.line .k { width:110px; font-size:13px; color:#9aa3ad; }
+.bar button { background:#262d36; color:#E6E8EB; border:1px solid #3a4450; border-radius:6px; padding:6px 10px; font-size:14px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+.bar button.on { border-color:#E6E8EB; background:#333b46; }
+.sw { width:12px; height:12px; border-radius:3px; display:inline-block; border:1px solid #555; }
+.note { font-size:13px; color:#9aa3ad; }
+.stage { padding:28px 24px; overflow-x:auto; }
+.dash {
+  --panel:rgba(15,19,24,0.85); --me:rgba(40,56,74,0.94); --line:#2a313a; --label:#7c8591;
+  --text:#E6E8EB; --sub:#D5D9DE; --pos:#9aa3ad; --acc:#F5B83D;
+  position:relative; width:max-content; min-width:920px; font-family:"Chakra Petch",sans-serif; font-variant-numeric:tabular-nums; color:var(--text);
+}
+.guide { position:absolute; left:920px; top:-14px; bottom:-14px; border-left:2px dashed rgba(255,255,255,0.45); pointer-events:none; }
+.guide span { position:absolute; top:-16px; left:4px; font:12px "Segoe UI",sans-serif; color:rgba(255,255,255,0.7); white-space:nowrap; }
+.blocks { display:flex; gap:8px; align-items:stretch; }
+.blk { background:var(--panel); border-radius:10px; padding:6px 4px; display:flex; transition:background .2s; }
+.cell { padding:0 10px; text-align:center; white-space:nowrap; box-sizing:border-box; }
+.dg { display:inline-block; width:0.62em; text-align:center; }
+.cell + .cell { border-left:1px solid var(--line); }
+.cell .l { font-size:15px; color:var(--label); line-height:1.35; }
+.cell .v { font-size:25px; font-weight:600; line-height:1.3; }
+.rel { background:var(--panel); border-radius:12px; padding:12px 0; margin:8px 0; }
+.row { position:relative; display:grid; grid-template-columns:20px 40px 58px minmax(0,1fr) 44px 30px 76px 58px 52px 20px 100px 64px; align-items:center; gap:7px; height:40px; margin:0 6px; padding:0 12px 0 8px; border-radius:7px; font-size:21px; }
+.row.me { background:var(--me); }
+.tab { position:absolute; left:-6px; top:50%; transform:translateY(-50%); width:34px; height:34px; border-radius:0 6px 6px 0; font-weight:600; display:flex; align-items:center; justify-content:center; }
+.r { text-align:right; } .c { text-align:center; }
+.sm { font-size:17px; } .xs { font-size:15px; font-weight:700; }
+.lic { font-size:17px; font-weight:600; text-align:center; border-radius:6px; padding:3px 0; }
+.name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.div { height:1px; background:var(--line); margin:6px 14px; }
+.set { position:relative; width:66px; padding:0 6px; border-radius:6px; }
+.tag { position:absolute; top:1px; font-size:11px; font-weight:700; line-height:14px; padding:0 4px; border-radius:3px; color:#15181c; }
+.corner { flex:1; display:flex; align-items:center; justify-content:center; min-width:0; }
+.corner span { color:var(--sub); font-weight:500; letter-spacing:.12em; text-transform:uppercase; white-space:nowrap; transition:opacity .25s; }
+#windArrow { display:inline-block; }
+.wrap { display:flex; align-items:stretch; width:max-content; }
+.flag { width:0; overflow:hidden; display:flex; transition:width .28s ease-out; }
+.flag > div { margin-left:8px; border-radius:10px; overflow:hidden; display:flex; flex:1; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="line"><span class="k">Backdrop</span><span id="bd" style="display:contents"></span></div>
+  <div class="line"><span class="k">Classes</span><span id="mc" style="display:contents"></span></div>
+  <div class="line"><span class="k">Your tab (single)</span><span id="acc" style="display:contents"></span></div>
+  <div class="line"><span class="k">Race type</span><span id="rt" style="display:contents"></span></div>
+  <div class="line"><span class="k">Car</span><span id="car" style="display:contents"></span><span class="note">(example values)</span></div>
+  <div class="line"><span class="k">Wheel mode</span><span id="mode" style="display:contents"></span></div>
+  <div class="line"><span class="k">Wheel marker</span><span id="wm" style="display:contents"></span></div>
+  <div class="line"><span class="k">Simulate</span><span id="sim" style="display:contents"></span></div>
+  <div class="line"><span class="k">Flag</span><span id="fl" style="display:contents"></span>
+    <label class="note">Width <input type="range" id="fw" min="45" max="120" step="15" value="75"> <span id="fwv"></span></label></div>
+</div>
+<div class="stage" id="stage"><div class="wrap"><div class="dash" id="dash"></div><div class="flag" id="flag"><div id="flagi"></div></div></div></div>
+<script>
+const BACKDROPS = { 'Night track':'#15191e', 'Mid':'#3A4450', 'Bright day':'#a9b6c2', 'Sky / grass':'linear-gradient(180deg,#7fb0e0 0%,#7fb0e0 45%,#5f8f4a 45%,#5f8f4a 100%)' };
+const ACCENTS = { 'White':['#F2F4F6', '#15181c'], 'Light slate':['#8FA4BF', '#15181c'], 'Amber':['#F5B83D', '#15181c'], 'Same as others':['#3A424D', '#E6E8EB'] };
+const LC = { A:'#2F9BFF', B:'#3DDC84', C:'#F5D547', D:'#FF9F1C', R:'#FF5A4E' };
+const G='#3DDC84', RD='#FF6B5E', BL='#4DB2FF', PU='#C77DFF';
+const ROWS = [
+  { p:1, c:'#F5B83D', n:'7', nm:'Marco Rossi', lic:'A', sr:'4.1', ir:'6.8k', irc:'+41', ty:'S', ll:'1:41.88', lc:PU, gap:'-14.2' },
+  'div',
+  { p:3, g:1, c:'#F5B83D', n:'22', nm:'Jake Carter', lic:'A', sr:'3.1', ir:'3.4k', irc:'+18', ty:'S', ll:'1:42.40', gap:'2.8', lap:RD, gc:RD },
+  { p:4, g:-1, c:'#F5B83D', n:'51', nm:'Lucas Moreau', lic:'B', sr:'2.8', ir:'2.9k', irc:'+6', ty:'S', ll:'1:42.95', lc:G, gap:'1.4', gc:G },
+  { p:2, c:'#5DA9E9', n:'114', nm:'Kenji Tanaka', lic:'C', sr:'2.1', ir:'1.6k', irc:'-4', ty:'W', ll:'1:48.10', gap:'0.6', lap:BL },
+  { me:1, p:5, g:2, c:'#F5B83D', n:'27', nm:'You', lic:'A', sr:'2.9', ir:'2.6k', irc:'+12', ty:'S', ll:'1:42.61', lc:G, gap:'' },
+  { p:6, g:-2, c:'#F5B83D', n:'3', nm:'Sam Whitfield', lic:'B', sr:'3.4', ir:'2.2k', irc:'-9', ty:'S', ll:'1:43.02', gap:'0.9', out:1, gc:RD },
+  { p:9, c:'#5DA9E9', n:'88', nm:'Ana Costa', lic:'D', sr:'1.7', ir:'1.1k', irc:'-15', ty:'S', ll:'1:49.30', gap:'2.3', lap:BL },
+  { p:7, g:3, c:'#F5B83D', n:'64', nm:'Tom Becker', lic:'R', sr:'2.4', ir:'1.9k', irc:'+3', ty:'W', ll:'1:43.55', gap:'4.1', gc:G }
+];
+const CARS = {
+  'GT3': [['BB', '54.2'], ['TC', '3'], ['ABS', '5']],
+  'GT4': [['BB', '55.0'], ['TC', '4'], ['ABS', '6']],
+  'TCR': [['BB', '57.5'], ['ABS', '4']],
+  'MX-5': [],
+  'GTP (future)': [['BB', '53.8'], ['TC', '4'], ['TC2', '3'], ['ABS', '6'], ['Map', '5'], ['Deploy', '2'], ['Regen', '3'], ['Mix', '1'], ['ARB F', '4']]
+};
+const MODES = [
+  { name:'Mode 1', col:'#FFFFFF', L:'TC', R:'BB' },
+  { name:'Mode 2', col:'#FFD60A', L:'Map', R:'ABS' },
+  { name:'Mode 3', col:'#40E0D0', L:'TC2', R:'EB' }
+];
+let WM = 'Arrows';
+const CORNERS = ['Eau Rouge', 'La Source', 'Masanobu Tsuchiya Corner', 'T1', 'Raidillon', 'Pouhon', 'Bus Stop Chicane'];
+const SLOTS = 5;
+let B = 'Mid', MC = true, ACC = 'White', RT = 'Timed', CAR = 'GT3', MODE = 0, LOWFUEL = false;
+let recent = null, recentT = null, active = {}, activeT = {}, cornerIdx = 0;
+
+const CW = { 'SoF':80, 'Left':100, 'Lap':120, 'Pos':120, 'Inc':80, 'Track':76, 'Air':70, 'Usage':86, 'Wet':110, 'Wind':84,
+  'Class best':124, 'Best':124, 'Current':124, 'Delta':96, 'Fuel':80, 'Per lap':86, 'Laps':76, 'Add':76, 'Stops':70, 'Window':86 };
+const mono = s => String(s).replace(/[0-9]/g, d => '<span class="dg">' + d + '</span>');
+const cell = c => '<div class="cell" style="' + (CW[c[0]] ? 'width:' + CW[c[0]] + 'px' : '') + '"><div class="l">' + c[0] + '</div><div class="v"' + (c[3] ? ' id="' + c[3] + '"' : '') + ' style="color:' + (c[2] || 'var(--text)') + '">' + (String(c[1]).indexOf('<') < 0 ? mono(c[1]) : c[1]) + '</div></div>';
+const blk = (cells, style) => '<div class="blk" style="' + (style || '') + '">' + cells.map(cell).join('') + '</div>';
+
+function row(r) {
+  if (r === 'div') return '<div class="div"></div>';
+  const a = ACCENTS[ACC];
+  const bg = MC ? r.c : (r.me ? a[0] : '#3A424D');
+  const fg = MC ? '#15181c' : (r.me ? a[1] : '#E6E8EB');
+  return '<div class="row' + (r.me ? ' me' : '') + '">' +
+    '<div class="tab" style="background:' + bg + ';color:' + fg + '">' + r.p + '</div><div></div>' +
+    '<div class="sm" style="color:' + ((r.g || 0) > 0 ? G : RD) + '">' + (r.g ? (r.g > 0 ? '▲' + r.g : '▼' + (-r.g)) : '') + '</div>' +
+    '<div style="color:' + (r.lap || 'var(--label)') + '">#' + r.n + '</div>' +
+    '<div class="name" style="color:' + (r.me ? '#fff' : (r.lap || 'var(--sub)')) + ';' + (r.me ? 'font-weight:600' : '') + '">' + r.nm + '</div>' +
+    '<div class="xs c" style="color:' + G + '">' + (r.out ? 'OUT' : '') + '</div><div></div>' +
+    '<div class="lic" style="color:' + LC[r.lic] + ';background:' + LC[r.lic] + '33">' + r.lic + ' ' + r.sr + '</div>' +
+    '<div class="r sm" style="color:#C4CAD1">' + r.ir + '</div>' +
+    '<div class="sm" style="color:' + (r.irc[0] === '+' ? G : RD) + '">' + r.irc + '</div>' +
+    '<div class="sm c" style="font-weight:600;color:' + (r.ty === 'W' ? BL : RD) + '">' + r.ty + '</div>' +
+    '<div class="r" style="color:' + (r.lc || 'var(--pos)') + '">' + r.ll + '</div>' +
+    '<div class="r" style="font-weight:600;color:' + (r.gc || 'var(--text)') + '">' + r.gap + '</div></div>';
+}
+
+function settingsBlock() {
+  const list = CARS[CAR];
+  if (!list.length) return '';
+  const m = MODES[MODE];
+  const wheel = [m.L, m.R].filter(n => list.some(s => s[0] === n));
+  const shown = list.slice(0, SLOTS);
+  const pull = name => {
+    if (shown.some(s => s[0] === name)) return;
+    for (let i = shown.length - 1; i >= 0; i--) {
+      if (!wheel.includes(shown[i][0]) && shown[i][0] !== recent) { shown[i] = list.find(s => s[0] === name); return; }
+    }
+  };
+  wheel.forEach(pull);
+  if (recent) pull(recent);
+  return '<div class="blk">' + shown.map(s => {
+    const tag = s[0] === m.L ? 'L' : s[0] === m.R ? 'R' : '';
+    const on = active[s[0]], hot = s[0] === recent;
+    const lit = s[0] === 'ABS' ? '#FFE04C' : '#00BFFF';
+    const style = on ? 'background:' + lit + ';' : hot ? 'background:rgba(245,184,61,0.22);' : '';
+    const col = on ? '#15181c' : hot ? 'var(--acc)' : '';
+    const MK = '#8FA4BF';
+    let mark = '', label = s[0], labelCol = col || 'var(--label)', extra = '';
+    if (tag && WM === 'Tags (current)') mark = '<span class="tag" style="' + (tag === 'L' ? 'left:3px' : 'right:3px') + ';background:' + m.col + '">' + tag + '</span>';
+    if (tag && WM === 'Arrows') { label = tag === 'L' ? '◂ ' + s[0] : s[0] + ' ▸'; if (!col) labelCol = MK; }
+    if (tag && WM === 'Outline' && !on) extra = 'box-shadow:inset 0 0 0 2px ' + MK + ';';
+    if (tag && WM === 'Top bar') mark = '<span style="position:absolute;top:3px;' + (tag === 'L' ? 'left:8px' : 'right:8px') + ';width:26px;height:3px;border-radius:2px;background:' + MK + '"></span>';
+    if (tag && WM === 'Bright label' && !col) labelCol = '#FFFFFF';
+    return '<div class="cell set" style="' + style + extra + '">' + mark +
+      '<div class="l" style="color:' + labelCol + '">' + label + '</div><div class="v" style="color:' + (col || 'var(--text)') + '">' + s[1] + '</div></div>';
+  }).join('') + '</div>';
+}
+
+function cornerSize(name) { return name.length <= 12 ? 24 : name.length <= 18 ? 20 : 17; }
+
+function render() {
+  const timed = RT === 'Timed';
+  const session = timed ? [['SoF', '2.4k'], ['Left', '23:14'], ['Lap', '12 / ~30'], ['Pos', 'P5 / 18']] : [['SoF', '2.4k'], ['Lap', '12 / 30'], ['Pos', 'P5 / 18']];
+  const cn = CORNERS[cornerIdx];
+  document.getElementById('dash').innerHTML =
+    '<div class="blocks">' + blk(session) +
+    '<div class="corner"><span id="corner" style="font-size:' + cornerSize(cn) + 'px">' + cn + '</span></div>' +
+    blk([['Inc', '4/17']]) + '</div>' +
+    '<div class="rel">' + ROWS.map(row).join('') + '</div>' +
+    '<div class="blocks">' + blk([['Track', '34°'], ['Air', '22°'], ['Usage', '57%'], ['Wet', 'Dry'], ['Wind', '<span id="windArrow">↑</span> 12']]) + '<div style="flex:1"></div>' +
+    blk([['Class best', '1:41.88', PU], ['Best', '1:42.31']]) +
+    blk([['Current', '1:02.40', '', 'cur'], ['Delta', '−0.23', G]]) + '</div>' +
+    '<div class="blocks" style="margin-top:8px">' +
+    blk([['Fuel', LOWFUEL ? '4.9' : '42.1'], ['Per lap', '2.84'], ['Laps', LOWFUEL ? '1.7' : '14.8'], ['Add', '18.2'], ['Stops', '1'], ['Window', 'L18']], LOWFUEL ? 'background:rgba(204,51,51,0.9);' : '') +
+    '<div style="flex:1"></div>' + settingsBlock() + '</div>';
+  document.getElementById('stage').style.background = BACKDROPS[B];
+  marks();
+  renderSim();
+}
+
+function trigger(name) {
+  if (!CARS[CAR].some(s => s[0] === name)) return;
+  active[name] = true;
+  clearTimeout(activeT[name]);
+  activeT[name] = setTimeout(() => { active[name] = false; render(); }, 1200);
+  render();
+}
+function adjust(name) {
+  recent = name;
+  clearTimeout(recentT);
+  recentT = setTimeout(() => { recent = null; render(); }, 4000);
+  render();
+}
+function setMode(i) { MODE = i; render(); }
+function turnWheel(side) { const n = MODES[MODE][side]; if (CARS[CAR].some(s => s[0] === n)) adjust(n); }
+
+function renderSim() {
+  const hidden = CARS[CAR].slice(SLOTS);
+  document.getElementById('sim').innerHTML =
+    '<button onclick="trigger(\'ABS\')">ABS kicks in</button><button onclick="trigger(\'TC\')">TC kicks in</button>' +
+    '<button onclick="LOWFUEL=!LOWFUEL;render()">Low fuel: ' + (LOWFUEL ? 'on' : 'off') + '</button>' +
+    hidden.map(s => '<button onclick="adjust(\'' + s[0] + '\')">Adjust ' + s[0] + '</button>').join('');
+}
+function btns(id, keys, fn) {
+  document.getElementById(id).innerHTML = keys.map(k => '<button data-k="' + k + '">' + k + '</button>').join('');
+  document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => fn(b.dataset.k));
+}
+function marks() {
+  const on = (id, test) => document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('on', test(b)));
+  on('bd', b => b.dataset.k === B);
+  on('mc', b => (b.dataset.k === 'Multiclass') === MC);
+  on('acc', b => b.dataset.k === ACC);
+  on('rt', b => b.dataset.k === RT);
+  on('car', b => b.dataset.k === CAR);
+  on('wm', b => b.dataset.k === WM);
+  document.querySelectorAll('#mode button[data-i]').forEach(b => b.classList.toggle('on', +b.dataset.i === MODE));
+}
+btns('bd', Object.keys(BACKDROPS), k => { B = k; render(); });
+btns('mc', ['Multiclass', 'Single class'], k => { MC = k === 'Multiclass'; render(); });
+btns('acc', Object.keys(ACCENTS), k => { ACC = k; MC = false; render(); });
+document.querySelectorAll('#acc button').forEach(b => { const a = ACCENTS[b.dataset.k]; b.insertAdjacentHTML('afterbegin', '<span class="sw" style="background:' + a[0] + '"></span>'); });
+btns('rt', ['Timed', 'Lap race'], k => { RT = k; render(); });
+btns('wm', ['Arrows', 'Outline', 'Top bar', 'Bright label', 'Tags (current)'], k => { WM = k; render(); });
+btns('car', Object.keys(CARS), k => { CAR = k; recent = null; render(); });
+document.getElementById('mode').innerHTML = MODES.map((m, i) => '<button data-i="' + i + '" onclick="setMode(' + i + ')"><span class="sw" style="background:' + m.col + '"></span>' + m.name + ' (L ' + m.L + ', R ' + m.R + ')</button>').join('') +
+  '<button onclick="turnWheel(\'L\')">Turn left wheel</button><button onclick="turnWheel(\'R\')">Turn right wheel</button>';
+render();
+
+let FLAG = 'None';
+function flagSvg(k, w) {
+  const sq = 15;
+  const solid = c => '<svg width="100%" height="100%" style="display:block"><rect width="100%" height="100%" fill="' + c + '"/></svg>';
+  const F = {
+    Green: solid('#1FBF4A'), Yellow: solid('#FFD60A'), Blue: solid('#1E6FFF'), White: solid('#F4F4F4'), Black: solid('#0B0B0B'),
+    Meatball: '<svg width="100%" height="100%" style="display:block"><rect width="100%" height="100%" fill="#0B0B0B"/><circle cx="50%" cy="50%" r="' + (w * 0.33) + '" fill="#FF7A00"/></svg>',
+    Debris: '<svg width="100%" height="100%" style="display:block"><defs><pattern id="db" width="' + (sq * 2) + '" height="10" patternUnits="userSpaceOnUse"><rect width="' + (sq * 2) + '" height="10" fill="#FFD60A"/><rect width="' + sq + '" height="10" fill="#E3262B"/></pattern></defs><rect width="100%" height="100%" fill="url(#db)"/></svg>',
+    Checkered: '<svg width="100%" height="100%" style="display:block"><defs><pattern id="ck" width="' + (sq * 2) + '" height="' + (sq * 2) + '" patternUnits="userSpaceOnUse"><rect width="' + (sq * 2) + '" height="' + (sq * 2) + '" fill="#F4F4F4"/><rect width="' + sq + '" height="' + sq + '" fill="#0B0B0B"/><rect x="' + sq + '" y="' + sq + '" width="' + sq + '" height="' + sq + '" fill="#0B0B0B"/></pattern></defs><rect width="100%" height="100%" fill="url(#ck)"/></svg>'
+  };
+  return F[k] || '';
+}
+function setFlag(k) {
+  FLAG = k;
+  const w = +document.getElementById('fw').value;
+  document.getElementById('fwv').textContent = w + 'px';
+  if (k !== 'None') document.getElementById('flagi').innerHTML = flagSvg(k, w);
+  document.getElementById('flag').style.width = k === 'None' ? '0' : (w + 8) + 'px';
+  document.querySelectorAll('#fl button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+}
+btns('fl', ['None', 'Green', 'Yellow', 'Blue', 'White', 'Black', 'Meatball', 'Debris', 'Checkered'], setFlag);
+document.getElementById('fw').oninput = () => setFlag(FLAG);
+setFlag('None');
+
+setInterval(() => {
+  const el = document.getElementById('corner');
+  if (!el) return;
+  el.style.opacity = 0;
+  setTimeout(() => {
+    cornerIdx = (cornerIdx + 1) % CORNERS.length;
+    const e2 = document.getElementById('corner');
+    if (!e2) return;
+    e2.textContent = CORNERS[cornerIdx];
+    e2.style.fontSize = cornerSize(CORNERS[cornerIdx]) + 'px';
+    e2.style.opacity = 1;
+  }, 250);
+}, 3000);
+
+const t0 = performance.now();
+function tick(now) {
+  const s = ((now - t0) / 1000) % 102.3;
+  const m = Math.floor(s / 60);
+  const cur = document.getElementById('cur');
+  if (cur) cur.innerHTML = mono(m + ':' + (s - m * 60).toFixed(2).padStart(5, '0'));
+  const wa = document.getElementById('windArrow');
+  if (wa) wa.style.transform = 'rotate(' + ((now - t0) / 1000 * 18 % 360).toFixed(1) + 'deg)';
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
