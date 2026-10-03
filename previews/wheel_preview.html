@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wheel Marker Options</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --panel: rgb(15 19 24 / 0.85); --divider: #2A313A; --text: #E6E8EB; --text-3: #9AA3AD; --label: #8A939E;
+  --slate: #8FA4BF; --amber: #F5B83D; --amber-fill: rgb(245 184 61 / 0.22); --ink: #15181C;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px 16px 48px; background: #1b2128; color: var(--text); font-family: 'Chakra Petch', sans-serif; }
+h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+h2 { font-size: 15px; font-weight: 600; margin: 28px 0 4px; }
+p { margin: 0 0 10px; color: var(--text-3); font-size: 14px; max-width: 760px; line-height: 1.45; }
+.stage { background: linear-gradient(160deg, #56707f, #2f3a42 60%, #4a5a52); border-radius: 8px; padding: 18px 20px;
+  display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+.cap { font-size: 12px; color: #cfd6dd; margin-top: 6px; font-weight: 500; }
+
+/* settings block at real size: slots 46 wide, block 41 tall, 3px padding */
+.blk { display: inline-flex; padding: 0 3px; height: 41px; border-radius: 7px; background: var(--panel); }
+.slot { width: 46px; height: 41px; position: relative; text-align: center; }
+.slot + .slot::before { content: ''; position: absolute; left: -1px; top: 8px; bottom: 8px; width: 2px; background: var(--divider); }
+.lab { position: absolute; left: 0; right: 0; top: 3px; height: 14px; line-height: 14px; font-size: 11.9px; font-weight: 500; color: var(--label); white-space: nowrap; }
+.val { position: absolute; left: 0; right: 0; top: 17px; height: 21px; line-height: 21px; font-size: 17.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hot { background: var(--amber-fill); border-radius: 6px; }
+.hot .lab, .hot .val { color: var(--amber); }
+.mark { position: absolute; pointer-events: none; }
+
+/* D2: half-width bar along the bottom, from the wheel's side to the middle */
+.oD2 .w .lab { color: var(--slate); }
+.oD2 .L .mark { left: 5px; right: 23px; bottom: 2px; height: 3px; border-radius: 2px; background: var(--slate); }
+.oD2 .R .mark { left: 23px; right: 5px; bottom: 2px; height: 3px; border-radius: 2px; background: var(--slate); }
+/* D3: faint full-width track, wheel's half solid */
+.oD3 .w .lab { color: var(--slate); }
+.oD3 .w .mark { left: 5px; right: 5px; bottom: 2px; height: 3px; border-radius: 2px; }
+.oD3 .L .mark { background: linear-gradient(90deg, var(--slate) 50%, rgb(143 164 191 / 0.25) 50%); }
+.oD3 .R .mark { background: linear-gradient(90deg, rgb(143 164 191 / 0.25) 50%, var(--slate) 50%); }
+/* E2: plain pill, full slot width (side from position) */
+.oE2 .w .lab { left: 4px; right: 4px; background: var(--slate); color: var(--ink); border-radius: 3px; }
+.oE2 .hot.w .lab { background: var(--amber); }
+/* E3: pill hugging the wheel's side, sized to the word */
+.oE3 .w .lab { left: auto; right: auto; padding: 0 4px; background: var(--slate); color: var(--ink); border-radius: 3px; }
+.oE3 .L .lab { left: 4px; }
+.oE3 .R .lab { right: 4px; }
+.oE3 .hot.w .lab { background: var(--amber); }
+/* E4: pill + half bar underneath (E + D2) */
+.oE4 .w .lab { left: 4px; right: 4px; background: var(--slate); color: var(--ink); border-radius: 3px; }
+.oE4 .hot.w .lab { background: var(--amber); }
+.oE4 .L .mark { left: 5px; right: 23px; bottom: 2px; height: 3px; border-radius: 2px; background: var(--slate); }
+.oE4 .R .mark { left: 23px; right: 5px; bottom: 2px; height: 3px; border-radius: 2px; background: var(--slate); }
+/* 0: current arrows */
+.o0 .w .lab { color: var(--slate); }
+/* A: side rails */
+.oA .w .lab { color: var(--slate); }
+.oA .L .mark { left: 1px; top: 5px; bottom: 5px; width: 3px; border-radius: 2px; background: var(--slate); }
+.oA .R .mark { right: 1px; top: 5px; bottom: 5px; width: 3px; border-radius: 2px; background: var(--slate); }
+/* B: tinted slot + side rail */
+.oB .w { background: rgb(143 164 191 / 0.16); border-radius: 6px; }
+.oB .w .lab { color: #C9D4E2; }
+.oB .L .mark { left: 0; top: 0; bottom: 0; width: 3px; border-radius: 6px 0 0 6px; background: var(--slate); }
+.oB .R .mark { right: 0; top: 0; bottom: 0; width: 3px; border-radius: 0 6px 6px 0; background: var(--slate); }
+/* C: corner brackets */
+.oC .w .lab { color: var(--slate); }
+.oC .L .mark { left: 2px; top: 2px; width: 10px; height: 10px; border-left: 3px solid var(--slate); border-top: 3px solid var(--slate); border-top-left-radius: 4px; }
+.oC .R .mark { right: 2px; top: 2px; width: 10px; height: 10px; border-right: 3px solid var(--slate); border-top: 3px solid var(--slate); border-top-right-radius: 4px; }
+.oC .L .mark2 { left: 2px; bottom: 2px; width: 10px; height: 10px; border-left: 3px solid var(--slate); border-bottom: 3px solid var(--slate); border-bottom-left-radius: 4px; }
+.oC .R .mark2 { right: 2px; bottom: 2px; width: 10px; height: 10px; border-right: 3px solid var(--slate); border-bottom: 3px solid var(--slate); border-bottom-right-radius: 4px; }
+/* D: underline on the wheel's side */
+.oD .w .lab { color: var(--slate); }
+.oD .L .mark { left: 4px; bottom: 2px; width: 22px; height: 3px; border-radius: 2px; background: var(--slate); }
+.oD .R .mark { right: 4px; bottom: 2px; width: 22px; height: 3px; border-radius: 2px; background: var(--slate); }
+/* E: label on a pill, notched to its side */
+.oE .w .lab { left: 3px; right: 3px; top: 3px; background: var(--slate); color: var(--ink); border-radius: 3px; }
+.oE .L .lab { border-left: 4px solid #DCE5F0; border-radius: 2px 3px 3px 2px; }
+.oE .R .lab { border-right: 4px solid #DCE5F0; border-radius: 3px 2px 2px 3px; }
+.oE .hot.w .lab { background: var(--amber); }
+</style>
+</head>
+<body>
+<h1>Wheel markers: which settings are on the thumb wheels, and which side</h1>
+<p>Round 2: variations on D and E. Nothing touches text or dividers, and R Valve is shortened to "Valve".</p>
+<p>Real size. Each option shows a GT3 in mode 1 (TC on the left wheel, BB on the right) and a TCR in R Valve mode (left wheel only), with BB just adjusted (amber), so you can see both highlights together. Light slate is the wheel colour throughout.</p>
+<div id="opts"></div>
+
+<script>
+const OPTS = [
+  ['oD', 'D · Short underline (from before)', 'For comparison.'],
+  ['oD2', 'D2 · Half bar', 'Wider bar along the bottom, from the wheel\'s side to the middle of the slot. Stays clear of the dividers.'],
+  ['oD3', 'D3 · Track with the wheel\'s half lit', 'A faint line across the slot with the wheel\'s half solid, so it reads like a left/right switch.'],
+  ['oE', 'E · Label pill with a bright edge (from before)', 'For comparison.'],
+  ['oE2', 'E2 · Plain pill', 'Label on a light slate pill, no edge. Shows what\'s selected; which wheel comes from left/right order. In a one-wheel mode you can\'t tell the side.'],
+  ['oE3', 'E3 · Pill on the wheel\'s side', 'A word-sized pill that sits against the left of the slot for the left wheel, the right for the right. The pill\'s position shows the side.'],
+  ['oE4', 'E4 · Pill + half bar', 'E2\'s pill to show what\'s selected, plus D2\'s half bar to show the side.'],
+];
+const GT3 = [['TC', '4', 'L'], ['BB', '52.5', 'R hot'], ['Map', '3', ''], ['ABS', '6', ''], ['TC2', '2', '']];
+const TCR = [['Valve', '3', 'L'], ['ABS', '4', ''], ['BB', '56.0', 'hot']];
+function block(slots, opt) {
+  return '<div class="blk ' + opt + '">' + slots.map(([lab, val, st]) => {
+    const cls = st.split(' ').filter(Boolean);
+    const side = cls.includes('L') ? 'L' : cls.includes('R') ? 'R' : '';
+    const text = opt === 'o0' ? (side === 'L' ? '◂ ' + lab : side === 'R' ? lab + ' ▸' : lab) : lab;
+    return '<div class="slot ' + (side ? 'w ' + side : '') + (cls.includes('hot') ? ' hot' : '') + '">' +
+      '<span class="lab">' + text + '</span><span class="val">' + val + '</span>' +
+      (side ? '<span class="mark"></span><span class="mark mark2"></span>' : '') + '</div>';
+  }).join('') + '</div>';
+}
+document.getElementById('opts').innerHTML = OPTS.map(([o, title, desc]) =>
+  '<h2>' + title + '</h2><p>' + desc + '</p><div class="stage">' +
+  '<div>' + block(GT3, o) + '<div class="cap">GT3 · mode 1 (TC left, BB right)</div></div>' +
+  '<div>' + block(TCR, o) + '<div class="cap">TCR · R Valve mode (left only)</div></div></div>').join('');
+</script>
+</body>
+</html>

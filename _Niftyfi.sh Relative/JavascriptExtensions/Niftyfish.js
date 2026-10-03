@@ -8,7 +8,7 @@ const NF = {
     amber: '#FFF5B83D', white: '#FFFFFFFF', dark: '#FF15181C',
     chip: '#D90F1318', alert: '#D9CC3333', clear: '#00000000',
     tabOther: '#FF3A424D', tabMe: '#FF8FA4BF', adjusted: '#38F5B83D', wheel: '#FF8FA4BF', blockLabel: '#FF8A939E',
-    absOn: '#FFFFE04C'
+    absOn: '#FFFFE04C', trackFaint: '#408FA4BF', trackHot: '#59F5B83D'
 };
 const NF_ROWS = 25;
 const NF_LIC = { A: '2F9BFF', B: '3DDC84', C: 'F5D547', D: 'FF9F1C', R: 'FF5A4E', P: 'B066FF' };
@@ -49,20 +49,42 @@ const NF_ALIAS = {
     deploy: 'Deploy', regen: 'Regen', eb: 'EB', enginebraking: 'EB', diffe: 'Diff E', diffentry: 'Diff E',
     diffm: 'Diff M', diffmid: 'Diff M', diffx: 'Diff X', diffexit: 'Diff X', arbf: 'ARB F', arbr: 'ARB R',
     power: 'Power', bbfine: 'BB fine', peakbb: 'Peak BB',
-    rvalve: 'Peak BB', rearvalve: 'Peak BB', rearbrakevalve: 'Peak BB', rbv: 'Peak BB'
+    rvalve: 'Peak BB', rearvalve: 'Peak BB', rearbrakevalve: 'Peak BB', rbv: 'Peak BB', valve: 'Peak BB'
 };
-// Some cars call a setting something else in their black box. Matched against the car name, lowercase.
+// iRacing car paths (matched as substrings, lowercase): audirs3lms covers both Audi generations.
+const NF_TCR = ['hyundaivelostern', 'hyundaielantracn7', 'hondacivictyper', 'audirs3lms'];
+// Some cars call a setting something else in their black box: [car paths, {setting: label}].
 const NF_CAR_LABELS = [
-    ['veloster', { 'Peak BB': 'R Valve' }]
+    [NF_TCR, { 'Peak BB': 'Valve' }]   // TCR "rear brake valve"
+];
+// Cars whose Mode Switch pairs differ from the defaults get their own slot order (left wheel left of right).
+// TCRs: modes "ABS;BB" and "R Valve;" (see the Mode Switch car mappings).
+const NF_CAR_ORDER = [
+    [NF_TCR, ['Peak BB', 'ABS', 'BB']]
 ];
 
-function nfCarLabel(label) {
-    const car = (String(isnull($prop('DataCorePlugin.GameData.CarModel'), '')) + ' '
+// Car model and iRacing car path, lowercase, for matching.
+function nfCarKey() {
+    return (String(isnull($prop('DataCorePlugin.GameData.CarModel'), '')) + ' '
         + String(isnull($prop('DataCorePlugin.GameData.CarId'), ''))).toLowerCase();
+}
+
+function nfCarLabel(label) {
+    const car = nfCarKey();
     for (let i = 0; i < NF_CAR_LABELS.length; i++) {
-        if (car.indexOf(NF_CAR_LABELS[i][0]) >= 0 && NF_CAR_LABELS[i][1][label]) return NF_CAR_LABELS[i][1][label];
+        const [cars, labels] = NF_CAR_LABELS[i];
+        if (labels[label] && cars.some(k => car.indexOf(k) >= 0)) return labels[label];
     }
     return label;
+}
+
+// The current car's slot order override, or null to use NF_SETTINGS order.
+function nfCarOrder() {
+    const car = nfCarKey();
+    for (let i = 0; i < NF_CAR_ORDER.length; i++) {
+        if (NF_CAR_ORDER[i][0].some(k => car.indexOf(k) >= 0)) return NF_CAR_ORDER[i][1];
+    }
+    return null;
 }
 
 function nfNow() { return new Date().getTime(); }
@@ -684,6 +706,12 @@ function nfSettings(root) {
         const v = nfSettingValue(NF_SETTINGS[i]);
         if (v != null) { avail.push(NF_SETTINGS[i][0]); vals[NF_SETTINGS[i][0]] = v; }
     }
+    // Car-specific order first (in its own order), everything else after in the usual order.
+    const order = nfCarOrder();
+    if (order) {
+        const rank = k => { const r = order.indexOf(k); return r >= 0 ? r : order.length + NF_SETTINGS.findIndex(s => s[0] === k); };
+        avail.sort((a, b) => rank(a) - rank(b));
+    }
     if (root.prev) {
         for (const k in vals) {
             if (root.prev[k] != null && root.prev[k] !== vals[k]) { root.recent = k; root.recentT = now; }
@@ -729,14 +757,26 @@ function nfSlotVisible(root, i) { return i < nfSettings(root).n; }
 function nfSetBlockWidth(root) { const L = nfL(); return nfSettings(root).n * L.slotW + 2 * L.blockPad; }
 function nfSetBlockLeft(root, right) { return right - nfSetBlockWidth(root); }
 function nfSlotLeft(root, i, right, offset) { const L = nfL(); return nfSetBlockLeft(root, right) + L.blockPad + i * L.slotW + (offset || 0); }
-// Settings on a thumb wheel get an arrow: "◂ TC" for the left wheel, "BB ▸" for the right.
-function nfSlotLabel(root, i) {
+function nfSlotLabel(root, i) { const s = nfSlot(root, i); return s ? nfCarLabel(s.label) : ''; }
+// Settings on a thumb wheel get a track along the bottom of the slot with the wheel's half lit
+// (left half = left wheel, right half = right wheel). On a just-adjusted slot the faint part turns amber.
+function nfSlotTrackVisible(root, i) { const s = nfSlot(root, i); return !!(s && s.tag); }
+function nfSlotTrackColor(root, i) { const s = nfSlot(root, i); return s && s.hot ? NF.trackHot : NF.trackFaint; }
+function nfSlotLitLeft(root, i, right, offL, offR) {
     const s = nfSlot(root, i);
-    if (!s) return '';
-    const label = nfCarLabel(s.label);
-    return s.tag === 'L' ? '◂ ' + label : s.tag === 'R' ? label + ' ▸' : label;
+    return nfSlotLeft(root, i, right, s && s.tag === 'R' ? offR : offL);
 }
 function nfSlotValue(root, i) { const s = nfSlot(root, i); return s ? s.value : ''; }
+// The highlight fills the whole slot; the first and last slots run out to the block's rounded edge.
+// Each slot has a shape per position ('first', 'last', 'mid', 'both' = only slot); this picks the one to show.
+function nfSlotEdge(root, i) {
+    const n = nfSettings(root).n;
+    return n === 1 ? 'both' : i === 0 ? 'first' : i === n - 1 ? 'last' : 'mid';
+}
+function nfSlotHiVisible(root, i, kind) {
+    const s = nfSlot(root, i);
+    return !!(s && (s.on || s.hot)) && nfSlotEdge(root, i) === kind;
+}
 function nfSlotBg(root, i) { const s = nfSlot(root, i); return !s ? NF.clear : s.on ? s.onColor : s.hot ? NF.adjusted : NF.clear; }
 function nfSlotLabelColor(root, i) {
     const s = nfSlot(root, i);

@@ -175,8 +175,13 @@ def value_item(name, x, y, w, sample, expr, color=C_TEXT, color_expr=None, mono=
 LINE_W = 2  # 1px lines vanish when the overlay is scaled down
 
 
+DIV_PX = 2  # exact divider width: scaling + rounding otherwise gives a mix of 1px and 2px lines
+
+
 def divider(name, x, y, bind=None):
-    return rect(name, x - 1, y + 12, LINE_W, CHIP_H - 24, C_LINE, bind=bind)
+    item = rect(name, x - 1, y + 12, LINE_W, CHIP_H - 24, C_LINE, bind=bind)
+    item.update({"Left": float(s(x) - DIV_PX // 2), "Width": float(DIV_PX)})
+    return item
 
 
 def chip(name, x, y, cells, bg_expr=None, outline_expr=None):
@@ -195,12 +200,14 @@ def chip(name, x, y, cells, bg_expr=None, outline_expr=None):
         if i:
             items.append(divider(tag + "_Div", cx, y))
         if "label_pill" in c:
-            # Pill behind the label, shown when the expression is true; label text flips to ink.
-            pw = 44
+            # When the expression is true the label swaps to label_on ("Auto") on a pill, in ink.
+            pw = 52
+            on = c["label_pill"]
             items.append(rect(tag + "_LabelPill", cx + (c["w"] - pw) / 2, y + LABEL_Y, pw, LABEL_H, "#FF9AA3AD", r=5,
-                              bind={"Visible": js(c["label_pill"])}))
+                              bind={"Visible": js(on)}))
             items.append(label_item(tag, cx, y, c["w"], c["label"],
-                                    bind={"TextColor": js("%s ? '%s' : '%s'" % (c["label_pill"], C_DARK, C_BLOCK_LABEL))}))
+                                    bind={"Text": js("%s ? '%s' : '%s'" % (on, c["label_on"], c["label"])),
+                                          "TextColor": js("%s ? '%s' : '%s'" % (on, C_DARK, C_BLOCK_LABEL))}))
         else:
             items.append(label_item(tag, cx, y, c["w"], c["label"]))
         if "value" in c:
@@ -369,7 +376,7 @@ def fuel_bar():
         {"label": "Fuel", "w": 80, "value": "nfFuelLevel()", "sample": "42.1"},
         {"label": "Per lap", "w": 86, "value": "nfFuelPerLap()", "sample": "2.84"},
         {"label": "Laps", "w": 76, "value": "nfFuelLaps()", "sample": "14.8"},
-        {"label": "Add", "w": 76, "value": "nfFuelAdd()", "sample": "18.2", "label_pill": "nfFuelAuto()"},
+        {"label": "Add", "w": 76, "value": "nfFuelAdd()", "sample": "18.2", "label_pill": "nfFuelAuto()", "label_on": "Auto"},
         {"label": "Stops", "w": 70, "value": "nfFuelStops()", "sample": "1"},
         {"label": "Window", "w": 86, "value": "nfFuelWindow()", "sample": "L18"},
     ], bg_expr="nfFuelBg()")
@@ -382,9 +389,19 @@ def fuel_bar():
         x0 = right - (NF_SLOTS * SLOT_W + 8) + 4 + i * SLOT_W
         vis = js("nfSlotVisible(root, %d)" % i)
         left = lambda off: js("nfSlotLeft(root, %d, %d, %d)" % (i, s(right), s(off)))
-        slot = [
-            rect("Slot%d_Hi" % i, x0 + 2, y + 4, SLOT_W - 4, CHIP_H - 8, CLEAR, r=6,
-                 bind={"BackgroundColor": js("nfSlotBg(root, %d)" % i), "Left": left(2), "Visible": vis}),
+        # Highlight (amber = just adjusted, yellow = ABS active) fills the slot top to bottom between the
+        # dividers; the first/last slot runs out to the block's edge with its rounded corners. Exact pixels.
+        sx, sy, sh, sw, pad, br = s(x0), s(y), s(y + CHIP_H) - s(y), s(SLOT_W), s(4), s(10)
+        if i == 0:
+            shapes = [("first", -pad, pad + sw - 1, (br, 0, 0, br)), ("both", -pad, sw + 2 * pad, br)]
+        else:
+            shapes = [("mid", 1, sw - 2, None), ("last", 1, sw - 1 + pad, (0, br, br, 0))]
+        his = [rect("Slot%d_Hi_%s" % (i, kind), sx + off, sy, w, sh, CLEAR, r=rr, raw=True,
+                    bind={"BackgroundColor": js("nfSlotBg(root, %d)" % i),
+                          "Left": js("nfSlotLeft(root, %d, %d, %d)" % (i, s(right), off)),
+                          "Visible": js("nfSlotHiVisible(root, %d, '%s')" % (i, kind))})
+               for kind, off, w, rr in shapes]
+        slot = his + [
             text("Slot%d_Label" % i, x0, y + LABEL_Y, SLOT_W, LABEL_H, "BB", LABEL_SIZE, C_BLOCK_LABEL, align=1,
                  weight=LABEL_WEIGHT,
                  bind={"Text": js("nfSlotLabel(root, %d)" % i), "TextColor": js("nfSlotLabelColor(root, %d)" % i),
@@ -392,15 +409,30 @@ def fuel_bar():
             text("Slot%d_Value" % i, x0, y + VALUE_Y, SLOT_W, VALUE_H, "54.2", VALUE_SIZE, C_TEXT, align=1, weight="SemiBold", mono=True,
                  bind={"Text": js("nfSlotValue(root, %d)" % i), "TextColor": js("nfSlotValueColor(root, %d)" % i),
                        "Left": left(0), "Visible": vis}),
+            # Thumb-wheel track: inside the highlight area (Slot_Hi), below the value, clear of the dividers.
+            # Widths are exact pixels so the lit half is always exactly half the track.
+            dict(rect("Slot%d_Track" % i, x0 + TRACK_IN, y + TRACK_Y, SLOT_W - 2 * TRACK_IN, TRACK_H, "#408FA4BF", r=1,
+                      bind={"BackgroundColor": js("nfSlotTrackColor(root, %d)" % i), "Left": left(TRACK_IN),
+                            "Visible": js("nfSlotTrackVisible(root, %d)" % i)}), Width=float(TRACK_PX)),
+            dict(rect("Slot%d_TrackLit" % i, x0 + TRACK_IN, y + TRACK_Y, (SLOT_W - 2 * TRACK_IN) / 2, TRACK_H, C_WHEEL, r=1,
+                      bind={"Left": js("nfSlotLitLeft(root, %d, %d, %d, %d)"
+                                       % (i, s(right), s(TRACK_IN), s(TRACK_IN) + TRACK_PX // 2)),
+                            "Visible": js("nfSlotTrackVisible(root, %d)" % i)}), Width=float(TRACK_PX // 2)),
         ]
         if i:
-            slot.insert(0, rect("Slot%d_Div" % i, x0 - 1, y + 12, LINE_W, CHIP_H - 24, C_LINE,
-                                bind={"Left": left(-1), "Visible": vis}))
+            slot.insert(0, dict(rect("Slot%d_Div" % i, x0 - 1, y + 12, LINE_W, CHIP_H - 24, C_LINE,
+                                     bind={"Left": js("nfSlotLeft(root, %d, %d, %d)" % (i, s(right), -DIV_PX // 2)),
+                                           "Visible": vis}), Width=float(DIV_PX)))
         items.append(layer("Slot %d" % i, slot))
     return layer("Fuel Bar", [fuel, layer("Car Settings", items)])
 
 
 NF_SLOTS = 5
+C_WHEEL = "#FF8FA4BF"  # light slate: settings on the thumb wheels
+TRACK_IN = 7      # design units from the slot edge (the highlight is inset 2, so 5 inside it)
+TRACK_Y = 51.3    # 2px track just above the highlight's bottom edge, below the value
+TRACK_H = 2.85
+TRACK_PX = s(SLOT_W) - 2 * s(TRACK_IN)  # 36px track, 18px lit half
 
 
 # ---------- flag ----------

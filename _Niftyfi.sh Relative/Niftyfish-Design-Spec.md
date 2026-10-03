@@ -159,7 +159,10 @@ A small square tab flush to the left edge of a panel, carrying a number or categ
 ### Slots
 - A fixed number of equal-width slots, showing only the items that apply right now.
 - Order is fixed and meaningful (matches physical layout or pairs).
-- Markers for "controlled by left / right" are small arrows in the label (`◂ TC`, `BB ▸`) in light slate. Rejected: separate L/R tag boxes and changing colours per mode.
+- Marker for "controlled by left / right": the label turns light slate, and a 2px track runs along the bottom of the slot with the controlling side's half lit (left half = left, right half = right). The faint half is light slate at 25%, amber at 35% on a just-changed slot. It stays inside the slot's highlight area and clear of text and dividers. Rejected: arrows in the label (took label space, labels clipped), separate L/R tag boxes, changing colours per mode, side rails, corner brackets, and word-sized pills (long labels barely move).
+- Slot highlights (just changed, active) fill the whole slot top to bottom between the dividers. On the first and last slot they run out to the block's edge with the block's corner radius, so no strip of the block shows around them.
+- Dividers are an exact 2px (never left to rounding, which mixes 1px and 2px lines).
+- Marks never overlap text, dividers or the edge of a highlight. Shorten a label rather than crowd it (e.g. "Valve", not "R Valve").
 - Just changed: amber fill at 22% for 4 seconds. Pull the item into view if it was hidden.
 - Active right now: solid yellow fill with ink text.
 

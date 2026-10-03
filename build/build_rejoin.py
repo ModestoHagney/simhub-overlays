@@ -118,7 +118,9 @@ def popup():
         text("Pop_Label", x + 14, 9, 118, 16, "REJOIN", LABEL, bind={"Text": "nrLabel(root)", "TextColor": "nrSub()"}),
         text("Pop_State", x + 14, 23, 118, 28, "CARE", BIG, weight="Bold",
              bind={"Text": "nrStateText()", "TextColor": "nrFg()"}),
-        rect("Pop_Div", x + 131, 12, 2, 34, "#4015181C", bind={"BackgroundColor": "nrDiv()"}, px_w=2),
+        # Only when there's a car and gap on the right to divide from.
+        rect("Pop_Div", x + 131, 12, 2, 34, "#4015181C", bind={"BackgroundColor": "nrDiv()", "Visible": "nrUnitVisible()"},
+             px_w=2),
         # Car number: plain in single-class races, in a dark tab with a class-colour stripe in multiclass.
         text("Pop_More", x + 150, 9, 64, 16, "+2", LABEL, align=2, weight="Bold",
              bind={"Text": "nrMoreText()", "TextColor": "nrSub()"}),
