@@ -15,6 +15,7 @@ const NF_LIC = { A: '2F9BFF', B: '3DDC84', C: 'F5D547', D: 'FF9F1C', R: 'FF5A4E'
 const NF_STD_FIELD = { InPit: 'InPitLane', GapToPlayer: 'DeltaToPlayer' };
 const NF_WET = ['--', 'Dry', 'Mostly dry', 'Very light', 'Light', 'Moderate', 'Very wet', 'Extreme'];
 const NF_TEL = 'DataCorePlugin.GameRawData.Telemetry.';
+const NF_MINUS = '−';  // true minus: same width and height as '+' in Chakra Petch (a hyphen is narrower)
 // Pixel sizes come from NiftyfishLayout.js, which the layout script writes alongside the dashboard.
 function nfL() {
     return typeof NF_LAYOUT !== 'undefined' ? NF_LAYOUT
@@ -93,7 +94,11 @@ function nfTel(v) { return $prop(NF_TEL + v); }
 
 // ---------- session ----------
 
+// Setup mode: show the overlay all the time (even outside a session) to size and position it in SimHub.
+const NF_SETUP = false;
+
 function nfShow() {
+    if (NF_SETUP) return true;
     return nfBool('benofficial2.iRacingRunning') && !nfBool('benofficial2.Session.SessionScreen');
 }
 function nfIsRace() { return nfBool('benofficial2.Session.Race'); }
@@ -109,7 +114,7 @@ function nfSecs(v) {
     if (typeof v === 'number') return v;
     let s = String(v).trim();
     let sign = 1;
-    if (s.charAt(0) === '-') { sign = -1; s = s.substring(1); }
+    if (s.charAt(0) === '-' || s.charAt(0) === NF_MINUS) { sign = -1; s = s.substring(1); }
     const parts = s.split(':');
     let t = 0;
     for (let i = 0; i < parts.length; i++) t = t * 60 + parseFloat(parts[i]);
@@ -390,20 +395,20 @@ function nfLeaderGap(root) {
     const cls = nfClassIdx();
     if (nfIsRace()) {
         const laps = Number(isnull(nfStd(cls, pr, 'LapsToClassLeader'), 0));
-        if (laps >= 1) return '-' + laps + 'L';
+        if (laps >= 1) return NF_MINUS + laps + 'L';
         const g = Math.abs(nfNum(nfStd(cls, pr, 'GapToClassLeader')));
-        return g > 0 ? '-' + g.toFixed(1) : '';
+        return g > 0 ? NF_MINUS + g.toFixed(1) : '';
     }
     const lb = nfSecs(nfStd(cls, 0, 'BestLapTime'));
     const me = nfSecs(nfStd(cls, pr, 'BestLapTime'));
-    return lb > 0 && me > 0 ? '-' + (me - lb).toFixed(2) : '';
+    return lb > 0 && me > 0 ? NF_MINUS + (me - lb).toFixed(2) : '';
 }
 
 function nfGapText(root, slot) {
     if (slot == 0) return '';
     if (slot === 'L') return nfLeaderGap(root);
     const g = nfNum(isnull(nfGet(root, slot, 'GapToPlayer'), 0));
-    if (nfIsLoneQual()) return g == 0 ? '' : (g > 0 ? '+' : '-') + Math.abs(g).toFixed(2);
+    if (nfIsLoneQual()) return g == 0 ? '' : (g > 0 ? '+' : NF_MINUS) + Math.abs(g).toFixed(2);
     return Math.abs(g).toFixed(1);
 }
 
@@ -616,7 +621,7 @@ function nfDeltaValue() { return Number(isnull(nfTel('LapDeltaToBestLap'), 0)); 
 function nfDeltaText() {
     if (!nfDeltaOk()) return '--';
     const d = nfDeltaValue();
-    return (d >= 0 ? '+' : '-') + Math.abs(d).toFixed(2);
+    return (d >= 0 ? '+' : NF_MINUS) + Math.abs(d).toFixed(2);
 }
 
 function nfDeltaColor() {

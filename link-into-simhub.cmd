@@ -8,6 +8,7 @@ if "%REPO:~-1%"=="\" set "REPO=%REPO:~0,-1%"
 
 call :link "_Niftyfi.sh Relative"
 call :link "_Niftyfi.sh Rejoin"
+call :link "_Niftyfi.sh Fuel"
 echo.
 pause
 exit /b

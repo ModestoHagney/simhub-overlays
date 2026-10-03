@@ -115,6 +115,7 @@ Example set: `#2F9BFF` · `#3DDC84` · `#F5D547` · `#FF9F1C` · `#FF5A4E` · `#
 ### Numbers
 - Use fixed-width digits for anything that changes (`font-variant-numeric: tabular-nums` on the web), so values don't jiggle.
 - Punctuation (`:` `.` space) can be narrower; keep `/` and `~` full width.
+- Negative numbers use the true minus `−` (U+2212), never a hyphen: in Chakra Petch it's the same width and height as `+`, so `+6.3` and `−1.3` line up.
 - No spaces around `/`: `12/30`, `P5/18`. `~` means estimated: `12/~30`.
 
 ---

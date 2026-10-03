@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fuel Overlay Mock-up</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --panel: rgb(15 19 24 / 0.85); --divider: #2A313A; --text: #E6E8EB; --text-3: #9AA3AD; --label: #8A939E;
+  --ink: #15181C; --green: #3DDC84; --red: #FF6B5E; --orange: #FF8C00; --alert: rgb(204 51 51 / 0.85);
+  --fuel: #33C3D6;   /* new: the fuel colour, not used for anything else */
+  --track: rgb(143 164 191 / 0.18);
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px 16px 48px; background: #1b2128; color: var(--text); font-family: 'Chakra Petch', sans-serif; }
+h1 { font-size: 20px; font-weight: 600; margin: 0 0 6px; }
+p, li { color: var(--text-3); font-size: 14px; line-height: 1.45; max-width: 860px; }
+p { margin: 0 0 8px; }
+ul { margin: 0 0 4px; padding-left: 20px; }
+li b { color: var(--text); }
+.stage { background: linear-gradient(160deg, #56707f, #2f3a42 60%, #4a5a52); border-radius: 8px; padding: 20px;
+  display: flex; flex-wrap: wrap; gap: 32px 40px; align-items: flex-start; margin-top: 14px; }
+.case { display: flex; flex-direction: column; gap: 8px; }
+.cap { font-size: 12px; color: #cfd6dd; font-weight: 500; max-width: 300px; line-height: 1.4; }
+.cap b { color: #fff; }
+
+/* overlay: rows of blocks 4px apart, growing downwards */
+.ov { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.blk { position: relative; display: inline-flex; width: 290px; padding: 0 3px; height: 41px; border-radius: 7px; background: var(--panel); isolation: isolate; }
+.cell { position: relative; height: 41px; text-align: center; }
+.cell + .cell::before { content: ''; position: absolute; left: -1px; top: 8px; bottom: 8px; width: 2px; background: var(--divider); }
+.lab { position: absolute; left: 0; right: 0; top: 3px; height: 14px; line-height: 14px; font-size: 11.9px; font-weight: 500; color: var(--label); white-space: nowrap; }
+.val { position: absolute; left: 0; right: 0; top: 17px; height: 21px; line-height: 21px; font-size: 17.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pill { display: inline-block; padding: 0 6px; border-radius: 3px; background: #9AA3AD; color: var(--ink); }
+.g { color: var(--green); } .r { color: var(--red); } .o { color: var(--orange); } .dim { color: var(--text-3); }
+.w-fuel { width: 56px; } .w-per { width: 60px; } .w-last { width: 54px; } .w-laps { width: 54px; } .w-fin { width: 60px; }
+.w4 { width: 71px; }
+
+/* row 1: tank bar strip at the top, cells below it */
+.row1 { height: 56px; padding-top: 15px; }
+.tank { position: absolute; left: 9px; right: 38px; top: 6px; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.tank i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: var(--fuel); }
+.tank i.o { background: var(--orange); } .tank i.r { background: #CC3333; }
+.size { position: absolute; right: 9px; top: 3px; height: 12px; line-height: 12px; font-size: 10.5px; font-weight: 500; color: var(--label); }
+
+/* low fuel: cell fills red between the dividers (below the tank strip); outer cell runs out to the block edge */
+.low::after { content: ''; position: absolute; top: 0; bottom: 0; left: 1px; right: 1px; background: var(--alert); z-index: -1; }
+.low:first-child::after { left: -3px; border-radius: 0 0 0 7px; }
+.low:last-child::after { right: -3px; border-radius: 0 0 7px 0; }
+.low .lab { color: rgb(255 255 255 / 0.75); } .low .val { color: #fff; }
+
+/* low-fuel warning alternatives */
+.outline::before { content: ''; position: absolute; inset: 0; border-radius: 7px; border: 3px solid #CC3333; pointer-events: none; z-index: 2; }
+/* tyres: 2x2 corner diagram, lit = being changed at the stop */
+.tyres { position: absolute; left: 50%; top: 20px; transform: translateX(-50%); display: grid; grid-template-columns: 7px 7px; gap: 2px 6px; }
+.tyres i { width: 7px; height: 8px; border-radius: 2px; background: rgb(143 164 191 / 0.22); }
+.tyres i.on { background: #E6E8EB; }
+.row3 { height: 41px; }
+.w3c { width: 96px; } .w3d { width: 94px; }
+.tcol { text-align: center; width: 60px; height: 116px; border-radius: 7px; background: var(--panel); position: relative; flex: none; }
+.tcol .lab { top: 6px; }
+.tcol .big { position: absolute; left: 50%; top: 26px; transform: translateX(-50%); display: grid; grid-template-columns: 12px 12px; gap: 5px 10px; }
+.tcol .big i { width: 12px; height: 18px; border-radius: 3px; background: rgb(143 164 191 / 0.22); }
+.tcol .big i.on { background: #E6E8EB; }
+.tcol .cmp { position: absolute; left: 0; right: 0; top: 72px; text-align: center; font-size: 17.5px; font-weight: 600; }
+.tcol .sets { position: absolute; left: 0; right: 0; top: 96px; text-align: center; font-size: 10.5px; font-weight: 500; color: var(--label); }
+.redrow { background: var(--alert); }
+.redrow .lab { color: rgb(255 255 255 / 0.75); } .redrow .val { color: #fff; }
+.redrow .cell + .cell::before { background: rgb(255 255 255 / 0.25); }
+.redrow .tank { background: rgb(255 255 255 / 0.2); } .redrow .tank i { background: #fff; }
+.redrow .size { color: rgb(255 255 255 / 0.75); }
+
+/* row 2: three cells across the full width, window bar along the bottom with the lap numbers at each end */
+.row2 { height: 56px; }
+.wrow { position: absolute; left: 9px; right: 9px; bottom: 5px; height: 12px; display: flex; align-items: center; gap: 7px; }
+.wrow .lap { font-size: 10.5px; font-weight: 500; color: var(--label); font-variant-numeric: tabular-nums; }
+.wrow .lap.g { color: var(--green); }
+.wbar { flex: 1; height: 5px; border-radius: 3px; background: var(--track); position: relative; }
+.win { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: rgb(143 164 191 / 0.5); }
+.win.open { background: var(--green); }
+.now { position: absolute; top: -3px; width: 2px; height: 11px; margin-left: -1px; border-radius: 1px; background: #fff; box-shadow: 0 0 0 1px rgb(21 24 28 / 0.6); }
+
+/* tyre column (B): % left inside each tyre, green = ticked to change at the next stop */
+.tcol2 { text-align: center; width: 64px; height: 116px; border-radius: 7px; background: var(--panel); position: relative; flex: none; }
+.tcol2 .lab { top: 5px; }
+.tcol2 .tg { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); display: grid; grid-template-columns: 24px 24px; gap: 4px 6px; }
+.tcol2 .tg i { font-style: normal; width: 24px; height: 30px; border-radius: 4px; background: rgb(143 164 191 / 0.22);
+  display: flex; align-items: center; justify-content: center; font-size: 11.9px; font-weight: 600; color: #E6E8EB; font-variant-numeric: tabular-nums; }
+.tcol2 .tg i.chg { background: rgb(61 220 132 / 0.85); color: #15181C; }
+.tcol2 .foot { position: absolute; left: 0; right: 0; bottom: 6px; font-size: 11.9px; font-weight: 500; color: var(--label); }
+.tcol2 .foot b { color: #E6E8EB; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Fuel overlay</h1>
+<p>Real size, litres. Races only. Both rows are always there. With no stop needed, row 2 shows "–" for Est and Target, 0 stops, and the bar shows just race progress.</p>
+<ul>
+  <li><b>Tank bar</b> (top of row 1): how full the tank is, with the tank size at the end. Cyan normally, orange under 5 laps of fuel (under 2, the whole row goes red).</li>
+  <li><b>Finish:</b> laps of fuel spare (+, green) or short (−, red) at the finish. The litres to add are in Est.</li>
+  <li><b>Target:</b> fuel ÷ laps to go, only when you're short by 10% or less of your average. Otherwise "–". While it shows, <b>Last</b> is green when that lap met it, orange when it didn't.</li>
+  <li><b>Est:</b> the estimated fuel to add to reach the finish (changes as the race goes on). <b>Set:</b> what's in iRacing's pit menu: green when it's at least Est, orange when it's less, "Off" when fuel isn't ticked. With auto fuel on, the label reads "Auto" and it shows what auto fuel will add.</li>
+  <li><b>Avg 5:</b> average use over the last 5 laps (benofficial2's recent average). Coloured against Target like Last.</li>
+  <li><b>Window bar</b> (bottom of row 2): the whole race, with the pit window marked from the lap it opens to the lap it closes. White tick = now. Grey before it opens, green while it's open.</li>
+  <li><b>Under 2 laps of fuel:</b> the whole of row 1 turns red, with white text.</li>
+</ul>
+
+<h2 style="font-size:15px;font-weight:600;margin:20px 0 4px">Tyres (column on the right)</h2>
+<p>The % inside each tyre is the tread left, as read at your last pit stop (iRacing only updates wear in the pit box). Green = ticked to change at the next stop; each tyre on its own, straight from iRacing's pit menu. Bottom: compound, and sets left in races with a tyre limit. The frame grows to 358 × 116.</p>
+<div class="stage" style="margin-bottom:28px">
+<div class="case"><div style="display:flex;gap:4px"><div class="ov">
+      <div class="blk row1"><div class="tank"><i style="width:27%"></i></div><span class="size">120</span>
+        <div class="cell w-fuel"><span class="lab">Fuel</span><span class="val">32.8</span></div><div class="cell w-per"><span class="lab">Per lap</span><span class="val">2.84</span></div><div class="cell w-last"><span class="lab">Last</span><span class="val">2.79</span></div><div class="cell w-laps"><span class="lab">Laps</span><span class="val">11.5</span></div><div class="cell w-fin"><span class="lab">Finish</span><span class="val r">−4.2</span></div></div>
+      <div class="blk row2">
+        <div class="cell w-fuel"><span class="lab">Est</span><span class="val">12.0</span></div><div class="cell w-per"><span class="lab">Set</span><span class="val g">15.0</span></div><div class="cell w-last"><span class="lab">Stops</span><span class="val">1</span></div><div class="cell w-laps"><span class="lab">Target</span><span class="val dim">–</span></div><div class="cell w-fin"><span class="lab">Avg 5</span><span class="val">2.82</span></div>
+        <div class="wrow"><span class="lap g">L21</span><div class="wbar"><div class="win open" style="left:52.5%;width:30%"></div><div class="now" style="left:60%"></div></div><span class="lap">L33</span></div></div>
+    </div><div class="tcol2"><span class="lab">Tyres</span><div class="tg"><i class="chg">58</i><i class="chg">54</i><i class="chg">71</i><i class="chg">69</i></div><div class="foot"><b>S</b> · 2 sets</div></div></div><div class="cap">All four.</div></div>
+<div class="case"><div style="display:flex;gap:4px"><div class="ov">
+      <div class="blk row1"><div class="tank"><i style="width:27%"></i></div><span class="size">120</span>
+        <div class="cell w-fuel"><span class="lab">Fuel</span><span class="val">32.8</span></div><div class="cell w-per"><span class="lab">Per lap</span><span class="val">2.84</span></div><div class="cell w-last"><span class="lab">Last</span><span class="val">2.79</span></div><div class="cell w-laps"><span class="lab">Laps</span><span class="val">11.5</span></div><div class="cell w-fin"><span class="lab">Finish</span><span class="val r">−4.2</span></div></div>
+      <div class="blk row2">
+        <div class="cell w-fuel"><span class="lab">Est</span><span class="val">12.0</span></div><div class="cell w-per"><span class="lab">Set</span><span class="val g">15.0</span></div><div class="cell w-last"><span class="lab">Stops</span><span class="val">1</span></div><div class="cell w-laps"><span class="lab">Target</span><span class="val dim">–</span></div><div class="cell w-fin"><span class="lab">Avg 5</span><span class="val">2.82</span></div>
+        <div class="wrow"><span class="lap g">L21</span><div class="wbar"><div class="win open" style="left:52.5%;width:30%"></div><div class="now" style="left:60%"></div></div><span class="lap">L33</span></div></div>
+    </div><div class="tcol2"><span class="lab">Tyres</span><div class="tg"><i class="">81</i><i class="chg">52</i><i class="">84</i><i class="chg">61</i></div><div class="foot"><b>S</b></div></div></div><div class="cap">Rights only (oval outsides).</div></div>
+<div class="case"><div style="display:flex;gap:4px"><div class="ov">
+      <div class="blk row1"><div class="tank"><i style="width:27%"></i></div><span class="size">120</span>
+        <div class="cell w-fuel"><span class="lab">Fuel</span><span class="val">32.8</span></div><div class="cell w-per"><span class="lab">Per lap</span><span class="val">2.84</span></div><div class="cell w-last"><span class="lab">Last</span><span class="val">2.79</span></div><div class="cell w-laps"><span class="lab">Laps</span><span class="val">11.5</span></div><div class="cell w-fin"><span class="lab">Finish</span><span class="val r">−4.2</span></div></div>
+      <div class="blk row2">
+        <div class="cell w-fuel"><span class="lab">Est</span><span class="val">12.0</span></div><div class="cell w-per"><span class="lab">Set</span><span class="val g">15.0</span></div><div class="cell w-last"><span class="lab">Stops</span><span class="val">1</span></div><div class="cell w-laps"><span class="lab">Target</span><span class="val dim">–</span></div><div class="cell w-fin"><span class="lab">Avg 5</span><span class="val">2.82</span></div>
+        <div class="wrow"><span class="lap g">L21</span><div class="wbar"><div class="win open" style="left:52.5%;width:30%"></div><div class="now" style="left:60%"></div></div><span class="lap">L33</span></div></div>
+    </div><div class="tcol2"><span class="lab">Tyres</span><div class="tg"><i class="chg">57</i><i class="">82</i><i class="chg">66</i><i class="">85</i></div><div class="foot"><b>S</b></div></div></div><div class="cap">Lefts only.</div></div>
+<div class="case"><div style="display:flex;gap:4px"><div class="ov">
+      <div class="blk row1"><div class="tank"><i style="width:27%"></i></div><span class="size">120</span>
+        <div class="cell w-fuel"><span class="lab">Fuel</span><span class="val">32.8</span></div><div class="cell w-per"><span class="lab">Per lap</span><span class="val">2.84</span></div><div class="cell w-last"><span class="lab">Last</span><span class="val">2.79</span></div><div class="cell w-laps"><span class="lab">Laps</span><span class="val">11.5</span></div><div class="cell w-fin"><span class="lab">Finish</span><span class="val r">−4.2</span></div></div>
+      <div class="blk row2">
+        <div class="cell w-fuel"><span class="lab">Est</span><span class="val">12.0</span></div><div class="cell w-per"><span class="lab">Set</span><span class="val g">15.0</span></div><div class="cell w-last"><span class="lab">Stops</span><span class="val">1</span></div><div class="cell w-laps"><span class="lab">Target</span><span class="val dim">–</span></div><div class="cell w-fin"><span class="lab">Avg 5</span><span class="val">2.82</span></div>
+        <div class="wrow"><span class="lap g">L21</span><div class="wbar"><div class="win open" style="left:52.5%;width:30%"></div><div class="now" style="left:60%"></div></div><span class="lap">L33</span></div></div>
+    </div><div class="tcol2"><span class="lab">Tyres</span><div class="tg"><i class="">78</i><i class="">74</i><i class="">83</i><i class="chg">41</i></div><div class="foot"><b>S</b></div></div></div><div class="cap">One tyre (right rear).</div></div>
+<div class="case"><div style="display:flex;gap:4px"><div class="ov">
+      <div class="blk row1"><div class="tank"><i style="width:27%"></i></div><span class="size">120</span>
+        <div class="cell w-fuel"><span class="lab">Fuel</span><span class="val">32.8</span></div><div class="cell w-per"><span class="lab">Per lap</span><span class="val">2.84</span></div><div class="cell w-last"><span class="lab">Last</span><span class="val">2.79</span></div><div class="cell w-laps"><span class="lab">Laps</span><span class="val">11.5</span></div><div class="cell w-fin"><span class="lab">Finish</span><span class="val r">−4.2</span></div></div>
+      <div class="blk row2">
+        <div class="cell w-fuel"><span class="lab">Est</span><span class="val">12.0</span></div><div class="cell w-per"><span class="lab">Set</span><span class="val g">15.0</span></div><div class="cell w-last"><span class="lab">Stops</span><span class="val">1</span></div><div class="cell w-laps"><span class="lab">Target</span><span class="val dim">–</span></div><div class="cell w-fin"><span class="lab">Avg 5</span><span class="val">2.82</span></div>
+        <div class="wrow"><span class="lap g">L21</span><div class="wbar"><div class="win open" style="left:52.5%;width:30%"></div><div class="now" style="left:60%"></div></div><span class="lap">L33</span></div></div>
+    </div><div class="tcol2"><span class="lab">Tyres</span><div class="tg"><i class="">81</i><i class="">79</i><i class="">88</i><i class="">86</i></div><div class="foot"><b>S</b></div></div></div><div class="cap">None (fuel only).</div></div>
+</div>
+
+<div class="stage">
+
+  <div class="case">
+    <div class="ov">
+      <div class="blk row1"><div class="tank"><i style="width:40%"></i></div><span class="size">120</span>
+        <div class="cell w-fuel"><span class="lab">Fuel</span><span class="val">48.2</span></div>
+        <div class="cell w-per"><span class="lab">Per lap</span><span class="val">2.84</span></div>
+        <div class="cell w-last"><span class="lab">Last</span><span class="val">2.79</span></div>
+        <div class="cell w-laps"><span class="lab">Laps</span><span class="val">17.0</span></div>
+        <div class="cell w-fin"><span class="lab">Finish</span><span class="val g">+2.2</span></div>
+      </div>
+    </div>
+    <div class="cap"><b>1 · Plenty of fuel.</b> 14 laps to go, 2.2 laps spare. Row 1 only.</div>
+  </div>
+
+  <div class="case">
+    <div class="ov">
+      <div class="blk row1"><div class="tank"><i style="width:27%"></i></div><span class="size">120</span>
+        <div class="cell w-fuel"><span class="lab">Fuel</span><span class="val">32.8</span></div>
+        <div class="cell w-per"><span class="lab">Per lap</span><span class="val">2.84</span></div>
+        <div class="cell w-last"><span class="lab">Last</span><span class="val g">2.71</span></div>
+        <div class="cell w-laps"><span class="lab">Laps</span><span class="val">11.5</span></div>
+        <div class="cell w-fin"><span class="lab">Finish</span><span class="val r">−0.5</span></div>
+      </div>
+      <div class="blk row2">
+        <div class="cell w-fuel"><span class="lab">Est</span><span class="val">1.6</span></div>
+        <div class="cell w-per"><span class="lab"><span class="pill">Auto</span></span><span class="val g">2.0</span></div>
+        <div class="cell w-last"><span class="lab">Stops</span><span class="val">1</span></div>
+        <div class="cell w-laps"><span class="lab">Target</span><span class="val">2.73</span></div>
+        <div class="cell w-fin"><span class="lab">Avg 5</span><span class="val o">2.76</span></div>
+        <div class="wrow"><span class="lap g">L21</span><div class="wbar"><div class="win open" style="left:52.5%;width:45%"></div><div class="now" style="left:70%"></div></div><span class="lap">L39</span></div>
+      </div>
+    </div>
+    <div class="cap"><b>2 · Short, but saveable.</b> 12 laps to go, half a lap short (4% saving). Target 2.73; the last lap was 2.71, so Last is green, but the 5-lap average is 2.76, so Avg 5 is orange. Est 1.6; auto fuel is on and will add 2.0 (green: enough). Window open.</div>
+  </div>
+
+  <div class="case">
+    <div class="ov">
+      <div class="blk row1"><div class="tank"><i style="width:15%"></i></div><span class="size">120</span>
+        <div class="cell w-fuel"><span class="lab">Fuel</span><span class="val">18.4</span></div>
+        <div class="cell w-per"><span class="lab">Per lap</span><span class="val">2.84</span></div>
+        <div class="cell w-last"><span class="lab">Last</span><span class="val">2.88</span></div>
+        <div class="cell w-laps"><span class="lab">Laps</span><span class="val">6.5</span></div>
+        <div class="cell w-fin"><span class="lab">Finish</span><span class="val r">−15.5</span></div>
+      </div>
+      <div class="blk row2">
+        <div class="cell w-fuel"><span class="lab">Est</span><span class="val">44.1</span></div>
+        <div class="cell w-per"><span class="lab">Set</span><span class="val o">30.0</span></div>
+        <div class="cell w-last"><span class="lab">Stops</span><span class="val">1</span></div>
+        <div class="cell w-laps"><span class="lab">Target</span><span class="val dim">–</span></div>
+        <div class="cell w-fin"><span class="lab">Avg 5</span><span class="val">2.85</span></div>
+        <div class="wrow"><span class="lap">L21</span><div class="wbar"><div class="win" style="left:52.5%;width:15%"></div><div class="now" style="left:45%"></div></div><span class="lap">L27</span></div>
+      </div>
+    </div>
+    <div class="cap"><b>3 · Stop needed.</b> Lap 18 of 40, 15.5 laps short: too much to save, so Target is "–". Set 30.0 is less than Est 44.1, so it's orange. The window opens on lap 21 and closes after lap 27.</div>
+  </div>
+
+  <div class="case">
+    <div class="ov">
+      <div class="blk row1"><div class="tank"><i class="o" style="width:10%"></i></div><span class="size">120</span>
+        <div class="cell w-fuel"><span class="lab">Fuel</span><span class="val">12.2</span></div>
+        <div class="cell w-per"><span class="lab">Per lap</span><span class="val">2.84</span></div>
+        <div class="cell w-last"><span class="lab">Last</span><span class="val">2.86</span></div>
+        <div class="cell w-laps"><span class="lab">Laps</span><span class="val">4.3</span></div>
+        <div class="cell w-fin"><span class="lab">Finish</span><span class="val r">−12.0</span></div>
+      </div>
+      <div class="blk row2">
+        <div class="cell w-fuel"><span class="lab">Est</span><span class="val">34.0</span></div>
+        <div class="cell w-per"><span class="lab">Set</span><span class="val dim">Off</span></div>
+        <div class="cell w-last"><span class="lab">Stops</span><span class="val">1</span></div>
+        <div class="cell w-laps"><span class="lab">Target</span><span class="val dim">–</span></div>
+        <div class="cell w-fin"><span class="lab">Avg 5</span><span class="val">2.86</span></div>
+        <div class="wrow"><span class="lap g">L21</span><div class="wbar"><div class="win open" style="left:52.5%;width:15%"></div><div class="now" style="left:57.5%"></div></div><span class="lap">L27</span></div>
+      </div>
+    </div>
+    <div class="cap"><b>4 · Getting low.</b> Under 5 laps: the tank bar goes orange. Fuel isn't ticked in the pit menu, so Set reads "Off". Lap 23, window open.</div>
+  </div>
+
+  <div class="case">
+    <div class="ov">
+      <div class="blk row1 redrow"><div class="tank"><i style="width:4%"></i></div><span class="size">120</span>
+        <div class="cell w-fuel"><span class="lab">Fuel</span><span class="val">4.9</span></div>
+        <div class="cell w-per"><span class="lab">Per lap</span><span class="val">2.84</span></div>
+        <div class="cell w-last"><span class="lab">Last</span><span class="val">2.86</span></div>
+        <div class="cell w-laps"><span class="lab">Laps</span><span class="val">1.7</span></div>
+        <div class="cell w-fin"><span class="lab">Finish</span><span class="val">−14.2</span></div>
+      </div>
+      <div class="blk row2">
+        <div class="cell w-fuel"><span class="lab">Est</span><span class="val">40.2</span></div>
+        <div class="cell w-per"><span class="lab">Set</span><span class="val g">45.0</span></div>
+        <div class="cell w-last"><span class="lab">Stops</span><span class="val">1</span></div>
+        <div class="cell w-laps"><span class="lab">Target</span><span class="val dim">–</span></div>
+        <div class="cell w-fin"><span class="lab">Avg 5</span><span class="val">2.85</span></div>
+        <div class="wrow"><span class="lap g">L21</span><div class="wbar"><div class="win open" style="left:52.5%;width:15%"></div><div class="now" style="left:65%"></div></div><span class="lap">L27</span></div>
+      </div>
+    </div>
+    <div class="cap"><b>5 · Box now.</b> Under 2 laps: the whole of row 1 turns red. Set 45.0 covers Est 40.2 (green). Lap 26, the last lap of the window.</div>
+  </div>
+
+  <div class="case">
+    <div class="ov">
+      <div class="blk row1"><div class="tank"><i style="width:50%"></i></div><span class="size">120</span>
+        <div class="cell w-fuel"><span class="lab">Fuel</span><span class="val">60.0</span></div>
+        <div class="cell w-per"><span class="lab">Per lap</span><span class="val dim">–</span></div>
+        <div class="cell w-last"><span class="lab">Last</span><span class="val dim">–</span></div>
+        <div class="cell w-laps"><span class="lab">Laps</span><span class="val dim">–</span></div>
+        <div class="cell w-fin"><span class="lab">Finish</span><span class="val dim">–</span></div>
+      </div>
+    </div>
+    <div class="cap"><b>6 · Start of the race.</b> Not enough laps for reliable numbers yet: only Fuel and the tank bar show.</div>
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,212 @@
+import json
+import os
+
+# Fuel overlay: two rows in a fixed 290x116 frame (row 2 only shows when a stop is needed). Native pixels.
+# The overlay folders live in this repo; SimHub sees them through folder links in DashTemplates.
+REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+DASH_DIR = os.path.join(REPO, "_Niftyfi.sh Fuel")
+OUT = os.path.join(DASH_DIR, "_Niftyfi.sh Fuel.djson")
+NS = "SimHub.Plugins.OutputPlugins.GraphicalDash.Models."
+FONT = "Chakra Petch"
+CLEAR = "#00000000"
+PANEL = "#D90F1318"
+LINE = "#FF2A313A"
+LABEL_C = "#FF8A939E"
+TEXT_C = "#FFE6E8EB"
+PILL = "#FF9AA3AD"
+
+ROWS_W = 290                    # the two fuel rows
+TYRE_W = 64                     # tyre column to their right
+W = ROWS_W + 4 + TYRE_W
+ROW_H = 56
+ROW2_Y = ROW_H + 4
+H = ROW2_Y + ROW_H
+PAD = 3
+STRIP = 15                      # row 1: tank bar strip above the cells
+COLS = [56, 60, 54, 54, 60]     # both rows use the same columns
+LABEL, VALUE, SMALL = 11.9, 17.5, 10.5
+DIV_PX = 2
+
+
+def js(expr):
+    return {"Formula": {"JSExt": 1, "Interpreter": 1, "Expression": "return " + expr + ";"}, "Mode": 2}
+
+
+def common(name, x, y, w, h):
+    return {"Height": float(h), "Left": float(x), "Top": float(y), "Visible": True, "BlinkPhasisInverted": False,
+            "Width": float(w), "Name": name, "RenderingSkip": 0, "MinimumRefreshIntervalMS": 0.0}
+
+
+def binds(b):
+    return {k: js(v) for k, v in b.items()} if b else None
+
+
+def rect(name, x, y, w, h, bg, r=None, bind=None):
+    item = {"$type": NS + "RectangleItem, SimHub.Plugins", "IsRectangleItem": True, "BackgroundColor": bg}
+    style = {"BorderColor": CLEAR}
+    if r:
+        style.update({"RadiusTopLeft": r, "RadiusTopRight": r, "RadiusBottomRight": r, "RadiusBottomLeft": r})
+    item["BorderStyle"] = style
+    item.update(common(name, x, y, w, h))
+    if bind:
+        item["Bindings"] = binds(bind)
+    return item
+
+
+def text(name, x, y, w, h, sample, size, color=TEXT_C, align=1, weight="Medium", bind=None, mono=False):
+    item = {"$type": NS + "TextItem, SimHub.Plugins", "IsTextItem": True, "Font": FONT, "FontWeight": weight,
+            "FontSize": size, "Text": sample, "TextColor": color, "HorizontalAlignment": align, "VerticalAlignment": 1}
+    if mono:
+        item.update({"UseMonospacedText": True, "CharWidth": round(size * 0.6, 1),
+                     "SpecialCharsWidth": round(size * 0.31, 1), "SpecialChars": ":. "})
+    item["BackgroundColor"] = CLEAR
+    item["BorderStyle"] = {"BorderColor": CLEAR}
+    item.update(common(name, x, y, w, h))
+    if bind:
+        item["Bindings"] = binds(bind)
+    return item
+
+
+def layer(name, children, visible=None):
+    item = {"$type": NS + "Layer, SimHub.Plugins", "Group": True, "Repetitions": 0, "Childrens": children,
+            "Visible": True, "BlinkPhasisInverted": False, "Name": name, "RenderingSkip": 0,
+            "MinimumRefreshIntervalMS": 0.0}
+    if visible:
+        item["Bindings"] = binds({"Visible": visible})
+    return item
+
+
+def cells(prefix, y0, spec, label_color, div_color):
+    """spec: list of (label, sample, value_bindings, label_bindings) per column."""
+    items, x = [], PAD
+    for i, (lab, sample, vbind, lbind) in enumerate(spec):
+        w = COLS[i]
+        if i:
+            items.append(rect("%s_Div%d" % (prefix, i), x - DIV_PX // 2, y0 + 8, DIV_PX, 41 - 16, LINE,
+                              bind={"BackgroundColor": div_color}))
+        lb = {"TextColor": label_color}
+        lb.update(lbind or {})
+        items.append(text("%s_%s_Label" % (prefix, lab.replace(" ", "")), x, y0 + 3, w, 14, lab, LABEL, LABEL_C,
+                          bind=lb))
+        items.append(text("%s_%s_Value" % (prefix, lab.replace(" ", "")), x, y0 + 17, w, 21, sample, VALUE,
+                          weight="SemiBold", mono=True, bind=vbind))
+        x += w
+    return items
+
+
+def row1():
+    y = STRIP
+    track_x, track_w = 9, ROWS_W - 9 - 38
+    items = [
+        rect("Row1_Bg", 0, 0, ROWS_W, ROW_H, PANEL, r=7, bind={"BackgroundColor": "fuRow1Bg()"}),
+        rect("Tank_Track", track_x, 6, track_w, 6, "#2E8FA4BF", r=3, bind={"BackgroundColor": "fuTankTrack()"}),
+        rect("Tank_Fill", track_x, 6, 100, 6, "#FF33C3D6", r=3,
+             bind={"BackgroundColor": "fuTankColor()", "Width": "fuTankW(%d)" % track_w}),
+        text("Tank_Size", ROWS_W - 9 - 30, 3, 30, 12, "120", SMALL, LABEL_C, align=2,
+             bind={"Text": "fuTankSize()", "TextColor": "fuLabelColor()"}),
+    ]
+    items += cells("Row1", y, [
+        ("Fuel", "48.2", {"Text": "fuFuelText()", "TextColor": "fuPlain()"}, None),
+        ("Per lap", "2.84", {"Text": "fuPerLapText()", "TextColor": "fuDimOr(fuReady())"}, None),
+        ("Last", "2.79", {"Text": "fuLastText()", "TextColor": "fuLastColor()"}, None),
+        ("Laps", "17.0", {"Text": "fuLapsText()", "TextColor": "fuDimOr(fuReady())"}, None),
+        ("Finish", "+2.2", {"Text": "fuFinishText()", "TextColor": "fuFinishColor()"}, None),
+    ], "fuLabelColor()", "fuDivColor()")
+    return layer("Row 1", items)
+
+
+def row2():
+    y = ROW2_Y
+    # Set cell: the label sits on a grey pill when auto fuel is on (label reads "Auto").
+    set_x = PAD + COLS[0]
+    pill_w = 38
+    items = [rect("Row2_Bg", 0, y, ROWS_W, ROW_H, PANEL, r=7),
+             rect("Set_Pill", set_x + (COLS[1] - pill_w) // 2, y + 3, pill_w, 14, PILL, r=3,
+                  bind={"Visible": "fuAuto()"})]
+    items += cells("Row2", y, [
+        ("Est", "18.2", {"Text": "fuEstText()", "TextColor": "fuEstColor()"}, None),
+        ("Set", "20.0", {"Text": "fuSetText()", "TextColor": "fuSetColor()"},
+         {"Text": "fuSetLabel()", "TextColor": "fuSetLabelColor()"}),
+        ("Stops", "1", {"Text": "fuStopsText()"}, None),
+        ("Target", "2.73", {"Text": "fuTargetText()", "TextColor": "fuTargetColor()"}, None),
+        ("Avg 5", "2.76", {"Text": "fuAvgText()", "TextColor": "fuAvgColor()"}, None),
+    ], "'%s'" % LABEL_C, "'%s'" % LINE)
+    # Window bar along the bottom: open lap · bar · close lap, with a tick for the current lap.
+    # With no stop needed only the track and the tick show (race progress).
+    lap_w, gap = 24, 7
+    bar_x = 9 + lap_w + gap
+    bar_w = ROWS_W - 9 - lap_w - gap - bar_x
+    by = y + ROW_H - 5 - 9      # 5px bar, centred in a 12px strip 5px above the bottom
+    items += [
+        text("Win_Open", 9, by - 3, lap_w, 12, "L21", SMALL, LABEL_C, align=0,
+             bind={"Text": "fuWinOpenText()", "TextColor": "fuWinOpenColor()", "Visible": "fuStopNeeded()"}),
+        text("Win_Close", ROWS_W - 9 - lap_w, by - 3, lap_w, 12, "L27", SMALL, LABEL_C, align=2,
+             bind={"Text": "fuWinCloseText()", "Visible": "fuStopNeeded()"}),
+        rect("Win_Track", bar_x, by, bar_w, 5, "#2E8FA4BF", r=3),
+        rect("Win_Window", bar_x, by, 40, 5, "#808FA4BF", r=3,
+             bind={"BackgroundColor": "fuWinColor()", "Left": "fuWinLeft(%d, %d)" % (bar_x, bar_w),
+                   "Width": "fuWinW(%d)" % bar_w, "Visible": "fuStopNeeded()"}),
+        rect("Win_NowEdge", bar_x, by - 4, 4, 13, "#9915181C", r=1,
+             bind={"Left": "fuNowLeft(%d, %d) - 1" % (bar_x, bar_w)}),
+        rect("Win_Now", bar_x, by - 3, 2, 11, "#FFFFFFFF", r=1,
+             bind={"Left": "fuNowLeft(%d, %d)" % (bar_x, bar_w)}),
+    ]
+    return layer("Row 2", items)  # always visible (user's call, 2026-10-03)
+
+
+def tyres():
+    """Tyre column: % tread left (from the last stop) in each tyre, green when ticked to change; compound and sets below."""
+    x0 = ROWS_W + 4
+    tw, th, gx, gy = 24, 30, 6, 4
+    left = x0 + (TYRE_W - (2 * tw + gx)) // 2
+    items = [rect("Tyres_Bg", x0, 0, TYRE_W, H, PANEL, r=7),
+             text("Tyres_Label", x0, 5, TYRE_W, 14, "Tyres", LABEL, LABEL_C)]
+    for k, c in enumerate(("LF", "RF", "LR", "RR")):
+        x = left + (k % 2) * (tw + gx)
+        y = 22 + (k // 2) * (th + gy)
+        items += [rect("Tyre_%s_Bg" % c, x, y, tw, th, "#388FA4BF", r=4, bind={"BackgroundColor": "fuTyreBg('%s')" % c}),
+                  text("Tyre_%s" % c, x, y, tw, th, "64", LABEL, weight="SemiBold", mono=True,
+                       bind={"Text": "fuTyreText('%s')" % c, "TextColor": "fuTyreFg('%s')" % c})]
+    items += [text("Tyres_Compound", x0, 89, TYRE_W, 13, "Hard", LABEL, weight="SemiBold",
+                   bind={"Text": "fuCompound()", "TextColor": "fuCompoundColor()"}),
+              text("Tyres_Sets", x0, 101, TYRE_W, 11, "2 sets", SMALL, LABEL_C, bind={"Text": "fuSetsText()"})]
+    return layer("Tyres", items)
+
+
+def build():
+    return {
+        "DashboardDebugManager": {"_dashSettingsStores": {}},
+        "Version": 2,
+        "Id": "7c2d9e41-5a3b-4f86-b0d2-1e9a8c6f3b57",
+        "BaseHeight": H,
+        "BaseWidth": W,
+        "BackgroundColor": "#FF000000",
+        "Screens": [{
+            "RenderingSkip": 0, "Name": "Screen", "InGameScreen": True, "IdleScreen": True, "PitScreen": False,
+            "ScreenId": "3e8b1f6a-9d24-4c71-8a5e-0b7f2d4c9e13", "AllowOverlays": True,
+            "IsForegroundLayer": False, "IsOverlayLayer": False,
+            "OverlayTriggerExpression": {"Expression": ""}, "ScreenEnabledExpression": {"Expression": ""},
+            "OverlayMaxDuration": 0, "OverlayMinDuration": 0, "IsBackgroundLayer": False,
+            "BackgroundColor": CLEAR, "Items": [layer("Fuel", [row1(), row2(), tyres()], visible="fuShow()")],
+            "MinimumRefreshIntervalMS": 0.0,
+        }],
+        "SnapToGrid": False, "HideLabels": False, "ShowForeground": True, "ForegroundOpacity": 100.0,
+        "ShowBackground": False, "BackgroundOpacity": 100.0, "ShowBoundingRectangles": False, "GridSize": 10,
+        "Images": [],
+        "Metadata": {
+            "SettingsBuilder": {"Settings": [], "IsEditMode": False}, "ScreenCount": 1.0,
+            "InGameScreensIndexs": [0], "IdleScreensIndexs": [0], "MainPreviewIndex": 0, "IsOverlay": True,
+            "OverlaySizeWarning": False, "MetadataVersion": 2.0, "EnableOnDashboardMessaging": True,
+            "PitScreensIndexs": [], "PreferredTouchMode": 0, "SimHubVersion": "9.12.8",
+            # Title None: SimHub lists it by folder name (with the _ prefix).
+            "Title": None, "Width": float(W), "Height": float(H), "DashboardVersion": "",
+        },
+        "ShowOnScreenControls": True, "IsOverlay": True, "EnableClickThroughOverlay": True,
+        "EnableOnDashboardMessaging": True, "UseStrictJSIsolation": False, "UseStrictJSIsolationWarning": True,
+    }
+
+
+if __name__ == "__main__":
+    with open(OUT, "w", encoding="utf-8") as f:
+        json.dump(build(), f, ensure_ascii=True, separators=(",", ":"))
+    print("wrote", OUT, "(%dx%d)" % (W, H))

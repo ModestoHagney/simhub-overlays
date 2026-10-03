@@ -71,7 +71,10 @@ function nrShown(root) {
     return root.hm && now - root.ht < NR_HOLD_MS ? root.hm : '';
 }
 
-function nrVisible(root) { return nrShown(root) !== ''; }
+// Setup mode: show both parts all the time (even outside a session) to size and position the overlay in SimHub.
+const NR_SETUP = false;
+
+function nrVisible(root) { return NR_SETUP || nrShown(root) !== ''; }
 function nrLabel(root) { return nrShown(root) === 'pit' ? 'PIT EXIT' : 'REJOIN'; }
 
 function nrRel(i, f) { return $prop('benofficial2.Relative.Behind' + format(i, '00') + '.' + f); }
@@ -165,6 +168,7 @@ function npState() {
 
 // Shown in the zone until it's been green for NP_HOLD_MS.
 function npVisible(root) {
+    if (NR_SETUP) return true;
     if (!npInZone()) { root.pg = 0; return false; }
     const now = nrNow();
     if (npState() !== 0) { root.pg = now; return true; }
