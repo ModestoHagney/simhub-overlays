@@ -115,7 +115,9 @@ function fuEstColor() { return fuStopNeeded() ? FU.text : FU.dim; }
 
 function fuAuto() { return fuBool(FU_TEL + 'dpFuelAutoFillEnabled') || fuBool(FU_TEL + 'dpFuelAutoFillActive'); }
 function fuFillOn() { return (fuNum(fuTel('PitSvFlags')) & 0x10) !== 0 || fuAuto(); }
-function fuSet() { return fuNum(fuTel('PitSvFuel')); }
+// iRacing reports the pit-menu amount in litres; match the fuel calculator's units.
+function fuGallons() { return String(isnull($prop('benofficial2.FuelCalc.Units'), 'L')).toLowerCase().indexOf('gal') === 0; }
+function fuSet() { const l = fuNum(fuTel('PitSvFuel')); return fuGallons() ? l / 3.78541 : l; }
 function fuSetLabel() { return fuAuto() ? 'Auto' : 'Set'; }
 function fuSetLabelColor() { return fuAuto() ? FU.ink : FU.label; }
 function fuSetText() { return fuFillOn() ? fuSet().toFixed(1) : 'Off'; }

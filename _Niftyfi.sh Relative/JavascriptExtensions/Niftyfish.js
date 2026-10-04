@@ -630,49 +630,6 @@ function nfDeltaColor() {
     return d < -0.005 ? NF.green : d > 0.005 ? NF.red : NF.text;
 }
 
-// ---------- fuel ----------
-
-function nfFuelProp(f) { return $prop('benofficial2.FuelCalc.' + f); }
-function nfFuelUnits() { return String(isnull(nfFuelProp('Units'), 'L')); }
-
-function nfFuelFixed(v, d) {
-    const n = Number(v);
-    return v == null || isNaN(n) || n <= 0 ? '--' : n.toFixed(d);
-}
-
-function nfFuelLevel() { return nfFuelFixed(nfFuelProp('Fuel'), 1); }
-function nfFuelPerLap() { return nfFuelFixed(nfFuelProp('ConsumptionPerLapAvg'), 2); }
-function nfFuelLapsValue() { return Number(isnull(nfFuelProp('RemainingLaps'), 0)); }
-function nfFuelLaps() { return nfFuelFixed(nfFuelLapsValue(), 1); }
-
-function nfFuelStopsValue() { return Math.max(0, Math.round(Number(isnull(nfFuelProp('PitStopsNeeded'), 0)))); }
-function nfFuelStops() { return String(nfFuelStopsValue()); }
-
-function nfFuelWindow() {
-    if (nfFuelStopsValue() <= 0) return '--';
-    const w = Math.round(Number(isnull(nfFuelProp('PitWindowLap'), 0)));
-    if (w <= 0) return '--';
-    const cur = Number(isnull($prop('DataCorePlugin.GameData.CurrentLap'), 0));
-    return w <= cur ? 'Open' : 'L' + w;
-}
-
-// iRacing's own pit-service fuel amount, i.e. what auto fuel has queued.
-function nfFuelFilling() { return (Number(isnull(nfTel('PitSvFlags'), 0)) & 0x10) !== 0; }
-
-function nfFuelAdd() {
-    if (!nfFuelFilling()) return 'Off';
-    let l = Number(isnull(nfTel('PitSvFuel'), 0));
-    if (nfFuelUnits().toLowerCase().indexOf('gal') === 0) l = l / 3.78541;
-    return l > 0 ? l.toFixed(1) : '0';
-}
-
-function nfFuelAuto() { return nfBool(NF_TEL + 'dpFuelAutoFillEnabled') || nfBool(NF_TEL + 'dpFuelAutoFillActive'); }
-
-function nfFuelBg() {
-    const laps = nfFuelLapsValue();
-    return laps > 0 && laps < 2 ? NF.alert : NF.chip;
-}
-
 // ---------- car settings block ----------
 
 function nfSettingValue(s) {

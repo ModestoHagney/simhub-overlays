@@ -371,16 +371,8 @@ def bottom_bar():
 
 
 def fuel_bar():
+    # The fuel cells moved to their own overlay (_Niftyfi.sh Fuel); this row now holds only the car settings.
     y = FUEL_Y
-    fuel = chip("Fuel", 0, y, [
-        {"label": "Fuel", "w": 80, "value": "nfFuelLevel()", "sample": "42.1"},
-        {"label": "Per lap", "w": 86, "value": "nfFuelPerLap()", "sample": "2.84"},
-        {"label": "Laps", "w": 76, "value": "nfFuelLaps()", "sample": "14.8"},
-        {"label": "Add", "w": 76, "value": "nfFuelAdd()", "sample": "18.2", "label_pill": "nfFuelAuto()", "label_on": "Auto"},
-        {"label": "Stops", "w": 70, "value": "nfFuelStops()", "sample": "1"},
-        {"label": "Window", "w": 86, "value": "nfFuelWindow()", "sample": "L18"},
-    ], bg_expr="nfFuelBg()")
-
     right = W
     items = [rect("Settings_Bg", right - (NF_SLOTS * SLOT_W + 8), y, NF_SLOTS * SLOT_W + 8, CHIP_H, C_PANEL, r=10,
                   bind={"Width": js("nfSetBlockWidth(root)"), "Left": js("nfSetBlockLeft(root, %d)" % s(right)),
@@ -424,7 +416,7 @@ def fuel_bar():
                                      bind={"Left": js("nfSlotLeft(root, %d, %d, %d)" % (i, s(right), -DIV_PX // 2)),
                                            "Visible": vis}), Width=float(DIV_PX)))
         items.append(layer("Slot %d" % i, slot))
-    return layer("Fuel Bar", [fuel, layer("Car Settings", items)])
+    return layer("Settings Bar", [layer("Car Settings", items)])
 
 
 NF_SLOTS = 5
