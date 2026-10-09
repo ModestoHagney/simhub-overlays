@@ -1,7 +1,8 @@
 import json
 import os
 
-# Fuel overlay: two rows in a fixed 290x116 frame (row 2 only shows when a stop is needed). Native pixels.
+# Fuel overlay: two rows and a tyre column in a fixed 358x116 frame. Native pixels.
+# Row 2 has four versions (race, practice, menu, no race in the event); the script shows one at a time.
 # The overlay folders live in this repo; SimHub sees them through folder links in DashTemplates.
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 DASH_DIR = os.path.join(REPO, "_Niftyfi.sh Fuel")
@@ -76,11 +77,11 @@ def layer(name, children, visible=None):
     return item
 
 
-def cells(prefix, y0, spec, label_color, div_color):
+def cells(prefix, y0, spec, label_color, div_color, cols=COLS):
     """spec: list of (label, sample, value_bindings, label_bindings) per column."""
     items, x = [], PAD
     for i, (lab, sample, vbind, lbind) in enumerate(spec):
-        w = COLS[i]
+        w = cols[i]
         if i:
             items.append(rect("%s_Div%d" % (prefix, i), x - DIV_PX // 2, y0 + 8, DIV_PX, 41 - 16, LINE,
                               bind={"BackgroundColor": div_color}))
@@ -110,9 +111,9 @@ def row1():
         ("Per lap", "2.84", {"Text": "fuPerLapText()", "TextColor": "fuDimOr(fuReady())"}, None),
         ("Last", "2.79", {"Text": "fuLastText()", "TextColor": "fuLastColor()"}, None),
         ("Laps", "17.0", {"Text": "fuLapsText()", "TextColor": "fuDimOr(fuReady())"}, None),
-        ("Finish", "+2.2", {"Text": "fuFinishText()", "TextColor": "fuFinishColor()"}, None),
+        ("Finish", "+2.2", {"Text": "fuCell5Text()", "TextColor": "fuCell5Color()"}, {"Text": "fuCell5Label()"}),
     ], "fuLabelColor()", "fuDivColor()")
-    return layer("Row 1", items)
+    return layer("Row 1", items, visible="fuInCar()")
 
 
 def row2():
@@ -120,8 +121,7 @@ def row2():
     # Set cell: the label sits on a grey pill when auto fuel is on (label reads "Auto").
     set_x = PAD + COLS[0]
     pill_w = 38
-    items = [rect("Row2_Bg", 0, y, ROWS_W, ROW_H, PANEL, r=7),
-             rect("Set_Pill", set_x + (COLS[1] - pill_w) // 2, y + 3, pill_w, 14, PILL, r=3,
+    items = [rect("Set_Pill", set_x + (COLS[1] - pill_w) // 2, y + 3, pill_w, 14, PILL, r=3,
                   bind={"Visible": "fuAuto()"})]
     items += cells("Row2", y, [
         ("Est", "18.2", {"Text": "fuEstText()", "TextColor": "fuEstColor()"}, None),
@@ -151,7 +151,32 @@ def row2():
         rect("Win_Now", bar_x, by - 3, 2, 11, "#FFFFFFFF", r=1,
              bind={"Left": "fuNowLeft(%d, %d)" % (bar_x, bar_w)}),
     ]
-    return layer("Row 2", items)  # always visible (user's call, 2026-10-03)
+    return layer("Row 2 race", items, visible="fuInRace()")  # always visible in a race (user's call, 2026-10-03)
+
+
+def estimate(name, prefix, spec, cols, visible):
+    """A row 2 for outside the race: cells, and a line under them saying what the estimate is based on."""
+    y = ROW2_Y
+    items = cells(prefix, y, spec, "'%s'" % LABEL_C, "'%s'" % LINE, cols)
+    items.append(text(prefix + "_Note", 9, y + 39, ROWS_W - 18, 12, "45 min · lap 1:32.4", SMALL, LABEL_C,
+                      bind={"Text": "fuNote()"}))
+    return layer(name, items, visible=visible)
+
+
+def row2_estimates():
+    race = [
+        ("Race", "~30", {"Text": "fuRaceLapsText()", "TextColor": "fuDashDim(fuRaceLapsText())"}, None),
+        ("Need", "88.6", {"Text": "fuRaceNeedText()", "TextColor": "fuDashDim(fuRaceNeedText())"}, None),
+        ("Stops", "0", {"Text": "fuRaceStopsText()", "TextColor": "fuDashDim(fuRaceStopsText())"}, None),
+    ]
+    setup = ("Setup", "60.0", {"Text": "fuSetupText()", "TextColor": "fuSetupColor()"}, None)
+    lengths = [("Len%d" % i, "28.4", {"Text": "fuLenText(%d)" % i, "TextColor": "fuLenColor(%d)" % i},
+                {"Text": "fuLenLabel(%d)" % i}) for i in range(len(COLS))]
+    return [
+        estimate("Row 2 practice", "Prac", race, [95, 95, 94], "fuInPractice() && fuHasRace()"),
+        estimate("Row 2 menu", "Menu", race + [setup], [71, 71, 71, 71], "fuMenu() && fuHasRace()"),
+        estimate("Row 2 no race", "Lone", lengths, COLS, "!fuInRace() && !fuHasRace()"),
+    ]
 
 
 def tyres():
@@ -170,7 +195,7 @@ def tyres():
     items += [text("Tyres_Compound", x0, 89, TYRE_W, 13, "Hard", LABEL, weight="SemiBold",
                    bind={"Text": "fuCompound()", "TextColor": "fuCompoundColor()"}),
               text("Tyres_Sets", x0, 101, TYRE_W, 11, "2 sets", SMALL, LABEL_C, bind={"Text": "fuSetsText()"})]
-    return layer("Tyres", items)
+    return layer("Tyres", items, visible="fuInCar()")
 
 
 def build():
@@ -187,7 +212,8 @@ def build():
             "IsForegroundLayer": False, "IsOverlayLayer": False,
             "OverlayTriggerExpression": {"Expression": ""}, "ScreenEnabledExpression": {"Expression": ""},
             "OverlayMaxDuration": 0, "OverlayMinDuration": 0, "IsBackgroundLayer": False,
-            "BackgroundColor": CLEAR, "Items": [layer("Fuel", [row1(), row2(), tyres()], visible="fuShow()")],
+            "BackgroundColor": CLEAR, "Items": [layer("Fuel", [row1(), rect("Row2_Bg", 0, ROW2_Y, ROWS_W, ROW_H, PANEL, r=7), row2()]
+                                    + row2_estimates() + [tyres()], visible="fuShow()")],
             "MinimumRefreshIntervalMS": 0.0,
         }],
         "SnapToGrid": False, "HideLabels": False, "ShowForeground": True, "ForegroundOpacity": 100.0,

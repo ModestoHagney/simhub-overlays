@@ -1,14 +1,18 @@
-// Niftyfi.sh Fuel: replaces iRacing's fuel widget. Races only.
-// Data: benofficial2's fuel calculator (FuelCalc.*) and iRacing's pit service (what's set to add).
+// Niftyfi.sh Fuel: replaces iRacing's fuel widget.
+// Race: fuel, finish, what to add, pit window. Practice: fuel, and the fuel the race needs.
+// Menu (out of the car, until the race starts): the fuel the race needs against what the setup holds.
+// Data: benofficial2's fuel calculator (FuelCalc.*), iRacing's session list and pit service (what's set to add).
 // Stateless: every value is worked out fresh each frame.
 
 const FU_MIN_LAPS = 2;        // valid laps before showing calculated values
 const FU_SAVE_MAX = 0.10;     // show Target only when the saving needed is at most 10%
 const FU_WARN_LAPS = 5;       // tank bar orange below this many laps of fuel
 const FU_LOW_LAPS = 2;        // whole row 1 red below this many laps of fuel
+const FU_LENGTHS = [15, 20, 30, 45, 60];   // race lengths (minutes) shown when the event has no race
 const FU_MINUS = '−';
 
 const FU_TEL = 'DataCorePlugin.GameRawData.Telemetry.';
+const FU_SES = 'DataCorePlugin.GameRawData.SessionData.';
 const FU = {
     panel: '#D90F1318', alert: '#D9CC3333', clear: '#00000000',
     text: '#FFE6E8EB', dim: '#FF9AA3AD', label: '#FF8A939E', ink: '#FF15181C',
@@ -27,11 +31,21 @@ function fuTel(n) { return $prop(FU_TEL + n); }
 // Setup mode: show the overlay all the time (even outside a session) to size and position it in SimHub.
 const FU_SETUP = false;
 
-function fuShow() {
-    if (FU_SETUP) return true;
-    return fuBool('benofficial2.iRacingRunning') && !fuBool('benofficial2.Session.SessionScreen')
-        && fuBool('benofficial2.Session.Race') && !fuBool(FU_TEL + 'IsReplayPlaying');
+function fuOn() { return fuBool('benofficial2.iRacingRunning'); }
+function fuRaceSession() { return fuBool('benofficial2.Session.Race'); }
+function fuDriving() {
+    return fuOn() && !fuBool('benofficial2.Session.SessionScreen') && !fuBool(FU_TEL + 'IsReplayPlaying');
 }
+function fuInRace() { return FU_SETUP || (fuDriving() && fuRaceSession()); }
+// Practice, warm-up and testing. Qualifying shows nothing on track.
+function fuInPractice() { return !FU_SETUP && fuDriving() && !fuRaceSession() && !fuBool('benofficial2.Session.Qual'); }
+function fuInCar() { return fuInRace() || fuInPractice(); }
+// Out of the car in any session, until the race starts.
+function fuMenu() {
+    return !FU_SETUP && fuOn() && fuBool('benofficial2.Session.SessionScreen')
+        && !(fuRaceSession() && fuBool('benofficial2.Session.RaceStarted'));
+}
+function fuShow() { return fuInCar() || fuMenu(); }
 
 function fuPerLap() { return fuCalc('ConsumptionPerLapAvg'); }
 function fuReady() { return fuCalc('Tracker.ValidLapCount') >= FU_MIN_LAPS && fuPerLap() > 0; }
@@ -81,11 +95,16 @@ function fuFinishColor() {
     return fuFinishLaps() >= 0 ? FU.green : FU.red;
 }
 
+// Fifth cell: Finish in a race, Avg 5 everywhere else (there is no finish to measure against).
+function fuCell5Label() { return fuInRace() ? 'Finish' : 'Avg 5'; }
+function fuCell5Text() { return fuInRace() ? fuFinishText() : fuAvgText(); }
+function fuCell5Color() { return fuInRace() ? fuFinishColor() : fuAvgColor(); }
+
 // ---------- target (fuel saving) ----------
 
 // Per-lap use that gets you to the finish on what's in the tank; 0 when saving can't get you there.
 function fuTarget() {
-    if (!fuStopNeeded()) return 0;
+    if (!fuRaceSession() || !fuStopNeeded()) return 0;
     const togo = fuLapsToGo();
     if (togo <= 0) return 0;
     const t = fuCalc('Fuel') / togo;
@@ -127,6 +146,103 @@ function fuSetColor() {
 }
 
 function fuStopsText() { return fuCalc('PitStopsNeeded').toFixed(0); }
+
+// ---------- race estimate (practice and the menu) ----------
+
+// The event's next race: the first race session from the current one on. Null when there isn't one (lone practice).
+function fuRace() {
+    const now = fuNum(fuTel('SessionNum'));
+    let race = null;
+    for (let i = 0; i <= 8; i++) {
+        const s = FU_SES + 'SessionInfo.Sessions' + format(i, '00');
+        const num = $prop(s + '.SessionNum');
+        if (num == null || fuNum(num) < now || String($prop(s + '.SessionType')).indexOf('Race') < 0) continue;
+        if (race == null || fuNum(num) < race.num) {
+            race = { num: fuNum(num), laps: fuNum($prop(s + '.SessionLaps')), secs: fuNum($prop(s + '.SessionTime')) };
+        }
+    }
+    return race;
+}
+function fuHasRace() { return fuRace() != null; }
+
+// TimeSpan ("00:01:32.4") or number, to seconds.
+function fuSecs(v) {
+    if (v == null) return 0;
+    if (typeof v === 'number') return v;
+    return String(v).split(':').reduce((t, p) => t * 60 + parseFloat(p), 0) || 0;
+}
+// Lap time the estimates use: the class best, or iRacing's estimate until a lap is set.
+function fuLapSecs() { return fuSecs($prop('benofficial2.FuelCalc.BestLapTime')); }
+function fuLapText() {
+    const t = Math.round(fuLapSecs() * 10) / 10, m = Math.floor(t / 60), s = t - m * 60;
+    return t > 0 ? m + ':' + (s < 10 ? '0' : '') + s.toFixed(1) : '';
+}
+function fuLapsIn(secs) { const lap = fuLapSecs(); return lap > 0 && secs > 0 ? Math.ceil(secs / lap) : 0; }
+
+// A timed race runs as many laps as fit in its time; a lap race runs its laps unless the time runs out first.
+function fuRaceTimed() {
+    const r = fuRace();
+    if (r == null) return false;
+    const fit = fuLapsIn(r.secs);
+    return fit > 0 && (r.laps <= 0 || fit < r.laps);
+}
+function fuRaceLaps() {
+    const r = fuRace();
+    if (r == null) return 0;
+    return fuRaceTimed() ? fuLapsIn(r.secs) : Math.max(0, r.laps);
+}
+
+// Display units per litre (the fuel calculator may be in gallons, kg or lb).
+function fuPerLitre() {
+    const l = fuNum($prop(FU_SES + 'DriverInfo.DriverCarFuelMaxLtr'));
+    return l > 0 && fuCalc('MaxFuel') > 0 ? fuCalc('MaxFuel') / l : 1;
+}
+// Fuel to race this many laps: a formation lap, plus the fuel calculator's own margins
+// (extra consumption, extra laps, reserve) so it lines up with Est once the race is on.
+function fuNeed(laps) {
+    if (!fuReady() || laps <= 0) return 0;
+    const oval = fuBool('benofficial2.Session.Oval');
+    const formation = fuBool('benofficial2.Session.StandingStart') ? 0 : oval ? 2 : 1;
+    const perLap = fuPerLap() * (1 + fuCalc('ExtraConsumptionPct') / 100);
+    return perLap * (laps + formation + fuCalc(oval ? 'ExtraLapsOval' : 'ExtraLaps'))
+        + fuCalc('FuelReserveLiters') * fuPerLitre();
+}
+function fuTank() { return fuCalc('MaxFuelAllowed') > 0 ? fuCalc('MaxFuelAllowed') : fuCalc('MaxFuel'); }
+function fuStopsFor(need) { const t = fuTank(); return need > 0 && t > 0 ? Math.max(0, Math.ceil(need / t) - 1) : 0; }
+
+function fuRaceNeed() { return fuNeed(fuRaceLaps()); }
+function fuRaceLapsText() { const l = fuRaceLaps(); return l > 0 ? (fuRaceTimed() ? '~' : '') + l : '–'; }
+function fuRaceNeedText() { const n = fuRaceNeed(); return n > 0 ? n.toFixed(1) : '–'; }
+function fuRaceStopsText() { const n = fuRaceNeed(); return n > 0 ? fuStopsFor(n).toFixed(0) : '–'; }
+function fuDashDim(text) { return text === '–' ? FU.dim : FU.text; }
+
+// Setup: the fuel in the current setup. Green when it covers the race (or fills the tank when the race takes a stop).
+function fuSetupText() { const v = fuCalc('SetupFuelLevel'); return v > 0 ? v.toFixed(1) : '–'; }
+function fuSetupColor() {
+    const v = fuCalc('SetupFuelLevel'), n = fuRaceNeed(), t = fuTank();
+    if (v <= 0) return FU.dim;
+    if (n <= 0) return FU.text;
+    return v + 0.05 >= (t > 0 ? Math.min(n, t) : n) ? FU.green : FU.orange;
+}
+
+// Line under the cells: what the estimate is based on.
+function fuNote() {
+    const r = fuRace(), lap = fuLapText();
+    let s = 'Fuel for race length';
+    if (r != null) s = fuRaceTimed() ? Math.round(r.secs / 60) + ' min' : r.laps > 0 ? r.laps + ' laps' : 'Race';
+    if (lap !== '' && (r == null || fuRaceTimed())) s += ' · lap ' + lap;
+    return fuReady() ? s : s + ' · no laps yet';
+}
+
+// No race in the event: the fuel for each of FU_LENGTHS. Orange when it's more than a tank.
+function fuLenLabel(i) { return FU_LENGTHS[i] + ' m'; }
+function fuLenNeed(i) { return fuNeed(fuLapsIn(FU_LENGTHS[i] * 60)); }
+function fuLenText(i) { const n = fuLenNeed(i); return n > 0 ? n.toFixed(1) : '–'; }
+function fuLenColor(i) {
+    const n = fuLenNeed(i);
+    if (n <= 0) return FU.dim;
+    return fuTank() > 0 && n > fuTank() ? FU.orange : FU.text;
+}
 
 // ---------- tyres (column on the right) ----------
 // iRacing only updates wear in the pit box, so this is the tread left as read at the last stop.

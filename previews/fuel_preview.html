@@ -89,11 +89,14 @@ li b { color: var(--text); }
 .tcol2 .tg i.chg { background: rgb(61 220 132 / 0.85); color: #15181C; }
 .tcol2 .foot { position: absolute; left: 0; right: 0; bottom: 6px; font-size: 11.9px; font-weight: 500; color: var(--label); }
 .tcol2 .foot b { color: #E6E8EB; font-weight: 600; }
+
+/* practice: row 2 has no window bar; a note along the bottom says what the estimate is based on */
+.pnote { position: absolute; left: 9px; right: 9px; bottom: 4px; height: 12px; line-height: 12px; text-align: center; font-size: 10.5px; font-weight: 500; color: var(--label); font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
 <h1>Fuel overlay</h1>
-<p>Real size, litres. Races only. Both rows are always there. With no stop needed, row 2 shows "–" for Est and Target, 0 stops, and the bar shows just race progress.</p>
+<p>Real size, litres. The race layout is first; practice and the menu are at the bottom. Both rows are always there. With no stop needed, row 2 shows "–" for Est and Target, 0 stops, and the bar shows just race progress.</p>
 <ul>
   <li><b>Tank bar</b> (top of row 1): how full the tank is, with the tank size at the end. Cyan normally, orange under 5 laps of fuel (under 2, the whole row goes red).</li>
   <li><b>Finish:</b> laps of fuel spare (+, green) or short (−, red) at the finish. The litres to add are in Est.</li>
@@ -256,6 +259,83 @@ li b { color: var(--text); }
     <div class="cap"><b>6 · Start of the race.</b> Not enough laps for reliable numbers yet: only Fuel and the tank bar show.</div>
   </div>
 
+</div>
+
+<h2 id="practice" style="font-size:15px;font-weight:600;margin:28px 0 4px">Practice</h2>
+<p>Row 1 keeps Fuel, Per lap, Last and Laps; Avg 5 takes Finish's place. Row 2 is the estimate: the race itself in a race practice, five fixed lengths in a lone practice. No pit window bar. Tyres unchanged. Hidden in qualifying.</p>
+<div class="stage" id="practice-stage">
+<div class="case"><div style="display:flex;gap:4px"><div class="ov">
+      <div class="blk row1"><div class="tank"><i style="width:40%"></i></div><span class="size">120</span>
+        <div class="cell w-fuel"><span class="lab">Fuel</span><span class="val">48.2</span></div><div class="cell w-per"><span class="lab">Per lap</span><span class="val">2.84</span></div><div class="cell w-last"><span class="lab">Last</span><span class="val">2.79</span></div><div class="cell w-laps"><span class="lab">Laps</span><span class="val">17.0</span></div><div class="cell w-fin"><span class="lab">Avg 5</span><span class="val">2.82</span></div></div>
+      <div class="blk row2">
+        <div class="cell w3c"><span class="lab">Race</span><span class="val">25</span></div><div class="cell w3c"><span class="lab">Need</span><span class="val">74.4</span></div><div class="cell w3d"><span class="lab">Stops</span><span class="val">0</span></div>
+        <div class="pnote">25 laps</div></div>
+    </div><div class="tcol2"><span class="lab">Tyres</span><div class="tg"><i class="">81</i><i class="">79</i><i class="">88</i><i class="">86</i></div><div class="foot"><b>S</b></div></div></div><div class="cap"><b>P1 · Race practice, lap race.</b> The race is 25 laps: 74.4 to do it, which fits in the tank, so no stops.</div></div>
+<div class="case"><div style="display:flex;gap:4px"><div class="ov">
+      <div class="blk row1"><div class="tank"><i style="width:40%"></i></div><span class="size">120</span>
+        <div class="cell w-fuel"><span class="lab">Fuel</span><span class="val">48.2</span></div><div class="cell w-per"><span class="lab">Per lap</span><span class="val">2.84</span></div><div class="cell w-last"><span class="lab">Last</span><span class="val">2.79</span></div><div class="cell w-laps"><span class="lab">Laps</span><span class="val">17.0</span></div><div class="cell w-fin"><span class="lab">Avg 5</span><span class="val">2.82</span></div></div>
+      <div class="blk row2">
+        <div class="cell w3c"><span class="lab">Race</span><span class="val">~30</span></div><div class="cell w3c"><span class="lab">Need</span><span class="val">88.6</span></div><div class="cell w3d"><span class="lab">Stops</span><span class="val">0</span></div>
+        <div class="pnote">45 min · lap 1:32.4</div></div>
+    </div><div class="tcol2"><span class="lab">Tyres</span><div class="tg"><i class="">81</i><i class="">79</i><i class="">88</i><i class="">86</i></div><div class="foot"><b>S</b></div></div></div><div class="cap"><b>P2 · Race practice, timed race.</b> 45 minutes at a 1:32.4 lap is about 30 laps. The bottom line shows what the estimate is based on.</div></div>
+<div class="case"><div style="display:flex;gap:4px"><div class="ov">
+      <div class="blk row1"><div class="tank"><i style="width:82%"></i></div><span class="size">50</span>
+        <div class="cell w-fuel"><span class="lab">Fuel</span><span class="val">41.0</span></div><div class="cell w-per"><span class="lab">Per lap</span><span class="val">2.84</span></div><div class="cell w-last"><span class="lab">Last</span><span class="val">2.79</span></div><div class="cell w-laps"><span class="lab">Laps</span><span class="val">14.4</span></div><div class="cell w-fin"><span class="lab">Avg 5</span><span class="val">2.82</span></div></div>
+      <div class="blk row2">
+        <div class="cell w3c"><span class="lab">Race</span><span class="val">~30</span></div><div class="cell w3c"><span class="lab">Need</span><span class="val">88.6</span></div><div class="cell w3d"><span class="lab">Stops</span><span class="val">1</span></div>
+        <div class="pnote">45 min · lap 1:32.4</div></div>
+    </div><div class="tcol2"><span class="lab">Tyres</span><div class="tg"><i class="">81</i><i class="">79</i><i class="">88</i><i class="">86</i></div><div class="foot"><b>S</b></div></div></div><div class="cap"><b>P3 · Race practice, stop needed.</b> Same race in a car with a 50 tank: one stop.</div></div>
+<div class="case"><div style="display:flex;gap:4px"><div class="ov">
+      <div class="blk row1"><div class="tank"><i style="width:40%"></i></div><span class="size">120</span>
+        <div class="cell w-fuel"><span class="lab">Fuel</span><span class="val">48.2</span></div><div class="cell w-per"><span class="lab">Per lap</span><span class="val">2.84</span></div><div class="cell w-last"><span class="lab">Last</span><span class="val">2.79</span></div><div class="cell w-laps"><span class="lab">Laps</span><span class="val">17.0</span></div><div class="cell w-fin"><span class="lab">Avg 5</span><span class="val">2.82</span></div></div>
+      <div class="blk row2">
+        <div class="cell w-fuel"><span class="lab">15 m</span><span class="val">28.4</span></div><div class="cell w-per"><span class="lab">20 m</span><span class="val">39.8</span></div><div class="cell w-last"><span class="lab">30 m</span><span class="val">56.8</span></div><div class="cell w-laps"><span class="lab">45 m</span><span class="val">85.2</span></div><div class="cell w-fin"><span class="lab">60 m</span><span class="val">113.6</span></div>
+        <div class="pnote">Fuel for race length · lap 1:32.4</div></div>
+    </div><div class="tcol2"><span class="lab">Tyres</span><div class="tg"><i class="">81</i><i class="">79</i><i class="">88</i><i class="">86</i></div><div class="foot"><b>S</b></div></div></div><div class="cap"><b>P4 · Lone practice.</b> No race to read, so row 2 shows the fuel for five race lengths at your current use.</div></div>
+<div class="case"><div style="display:flex;gap:4px"><div class="ov">
+      <div class="blk row1"><div class="tank"><i style="width:82%"></i></div><span class="size">50</span>
+        <div class="cell w-fuel"><span class="lab">Fuel</span><span class="val">41.0</span></div><div class="cell w-per"><span class="lab">Per lap</span><span class="val">2.84</span></div><div class="cell w-last"><span class="lab">Last</span><span class="val">2.79</span></div><div class="cell w-laps"><span class="lab">Laps</span><span class="val">14.4</span></div><div class="cell w-fin"><span class="lab">Avg 5</span><span class="val">2.82</span></div></div>
+      <div class="blk row2">
+        <div class="cell w-fuel"><span class="lab">15 m</span><span class="val">28.4</span></div><div class="cell w-per"><span class="lab">20 m</span><span class="val">39.8</span></div><div class="cell w-last"><span class="lab">30 m</span><span class="val o">56.8</span></div><div class="cell w-laps"><span class="lab">45 m</span><span class="val o">85.2</span></div><div class="cell w-fin"><span class="lab">60 m</span><span class="val o">113.6</span></div>
+        <div class="pnote">Fuel for race length · lap 1:32.4</div></div>
+    </div><div class="tcol2"><span class="lab">Tyres</span><div class="tg"><i class="">81</i><i class="">79</i><i class="">88</i><i class="">86</i></div><div class="foot"><b>S</b></div></div></div><div class="cap"><b>P5 · Lone practice, small tank.</b> Orange = more than a full tank, so that length needs a stop.</div></div>
+<div class="case"><div style="display:flex;gap:4px"><div class="ov">
+      <div class="blk row1"><div class="tank"><i style="width:50%"></i></div><span class="size">120</span>
+        <div class="cell w-fuel"><span class="lab">Fuel</span><span class="val">60.0</span></div><div class="cell w-per"><span class="lab">Per lap</span><span class="val dim">–</span></div><div class="cell w-last"><span class="lab">Last</span><span class="val dim">–</span></div><div class="cell w-laps"><span class="lab">Laps</span><span class="val dim">–</span></div><div class="cell w-fin"><span class="lab">Avg 5</span><span class="val dim">–</span></div></div>
+      <div class="blk row2">
+        <div class="cell w-fuel"><span class="lab">15 m</span><span class="val dim">–</span></div><div class="cell w-per"><span class="lab">20 m</span><span class="val dim">–</span></div><div class="cell w-last"><span class="lab">30 m</span><span class="val dim">–</span></div><div class="cell w-laps"><span class="lab">45 m</span><span class="val dim">–</span></div><div class="cell w-fin"><span class="lab">60 m</span><span class="val dim">–</span></div>
+        <div class="pnote">Fuel for race length</div></div>
+    </div><div class="tcol2"><span class="lab">Tyres</span><div class="tg"><i class="">81</i><i class="">79</i><i class="">88</i><i class="">86</i></div><div class="foot"><b>S</b></div></div></div><div class="cap"><b>P6 · First laps.</b> Not enough laps yet: only Fuel and the tank bar show.</div></div>
+</div>
+
+<h2 id="menu" style="font-size:15px;font-weight:600;margin:28px 0 4px">In the menu</h2>
+<p>Out of the car, in practice, qualifying or before the race start: one block with the fuel the race needs, next to what the setup holds. Row 1 and the tyres are hidden.</p>
+<div class="stage" id="menu-stage">
+<div class="case"><div class="ov">
+      <div class="blk row2">
+        <div class="cell w4"><span class="lab">Race</span><span class="val">~30</span></div><div class="cell w4"><span class="lab">Need</span><span class="val">88.6</span></div><div class="cell w4"><span class="lab">Stops</span><span class="val">0</span></div><div class="cell w4"><span class="lab">Setup</span><span class="val o">60.0</span></div>
+        <div class="pnote">45 min · lap 1:32.4</div></div>
+    </div><div class="cap"><b>M1 · Menu, setup short.</b> The race needs 88.6 and the setup has 60.0, so Setup is orange.</div></div>
+<div class="case"><div class="ov">
+      <div class="blk row2">
+        <div class="cell w4"><span class="lab">Race</span><span class="val">~30</span></div><div class="cell w4"><span class="lab">Need</span><span class="val">88.6</span></div><div class="cell w4"><span class="lab">Stops</span><span class="val">0</span></div><div class="cell w4"><span class="lab">Setup</span><span class="val g">90.0</span></div>
+        <div class="pnote">45 min · lap 1:32.4</div></div>
+    </div><div class="cap"><b>M2 · Menu, setup covers it.</b> Setup is green.</div></div>
+<div class="case"><div class="ov">
+      <div class="blk row2">
+        <div class="cell w4"><span class="lab">Race</span><span class="val">~30</span></div><div class="cell w4"><span class="lab">Need</span><span class="val">88.6</span></div><div class="cell w4"><span class="lab">Stops</span><span class="val">1</span></div><div class="cell w4"><span class="lab">Setup</span><span class="val g">50.0</span></div>
+        <div class="pnote">45 min · lap 1:32.4</div></div>
+    </div><div class="cap"><b>M3 · Menu, stop needed.</b> 50 tank: the race takes a stop, and a full tank counts as green.</div></div>
+<div class="case"><div class="ov">
+      <div class="blk row2">
+        <div class="cell w-fuel"><span class="lab">15 m</span><span class="val">28.4</span></div><div class="cell w-per"><span class="lab">20 m</span><span class="val">39.8</span></div><div class="cell w-last"><span class="lab">30 m</span><span class="val">56.8</span></div><div class="cell w-laps"><span class="lab">45 m</span><span class="val">85.2</span></div><div class="cell w-fin"><span class="lab">60 m</span><span class="val">113.6</span></div>
+        <div class="pnote">Fuel for race length · lap 1:32.4</div></div>
+    </div><div class="cap"><b>M4 · Menu, lone practice.</b> No race to read: the five lengths, from the laps you have just done.</div></div>
+<div class="case"><div class="ov">
+      <div class="blk row2">
+        <div class="cell w4"><span class="lab">Race</span><span class="val">25</span></div><div class="cell w4"><span class="lab">Need</span><span class="val">–</span></div><div class="cell w4"><span class="lab">Stops</span><span class="val">–</span></div><div class="cell w4"><span class="lab">Setup</span><span class="val">60.0</span></div>
+        <div class="pnote">25 laps · no laps yet</div></div>
+    </div><div class="cap"><b>M5 · Menu, no laps yet.</b> Nothing to base it on until you have done two clean laps in this car at this track.</div></div>
 </div>
 </body>
 </html>
