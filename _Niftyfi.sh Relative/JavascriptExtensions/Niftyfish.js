@@ -615,8 +615,9 @@ function nfCurrentLap() { return nfLap($prop('DataCorePlugin.GameData.CurrentLap
 function nfBestLap() { return nfLap($prop('benofficial2.Player.BestLapTime'), '--'); }
 function nfClassBestText() { return nfLap(nfClassBest(), '--'); }
 
-function nfDeltaOk() { return nfBool(NF_TEL + 'LapDeltaToBestLap_OK'); }
-function nfDeltaValue() { return Number(isnull(nfTel('LapDeltaToBestLap'), 0)); }
+// Delta to your last lap (iRacing spells it "Lastl"), not to your best.
+function nfDeltaOk() { return nfBool(NF_TEL + 'LapDeltaToSessionLastlLap_OK'); }
+function nfDeltaValue() { return Number(isnull(nfTel('LapDeltaToSessionLastlLap'), 0)); }
 
 function nfDeltaText() {
     if (!nfDeltaOk()) return '--';
