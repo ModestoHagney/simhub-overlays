@@ -4,7 +4,7 @@ import os
 # The overlay folders live in this repo; SimHub sees them through folder links in DashTemplates.
 REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 DASH_DIR = os.path.join(REPO, "_Niftyfi.sh Relative")
-OUT = DASH_DIR + r"\_Niftyfi.sh Relative.djson"
+OUT = os.path.join(DASH_DIR, "_Niftyfi.sh Relative.djson")
 NS = "SimHub.Plugins.OutputPlugins.GraphicalDash.Models."
 FONT = "Chakra Petch"
 ICON_FONT = "Segoe MDL2 Assets"
@@ -66,7 +66,7 @@ FLAG_X = W + GAP
 K = 400 / 570  # scale set when the user ran the overlay 400px high; keep it fixed
 FLAG_SQ = 10
 FLAG_PX_W = 5 * FLAG_SQ
-LAYOUT_JS = DASH_DIR + r"\JavascriptExtensions\NiftyfishLayout.js"
+LAYOUT_JS = os.path.join(DASH_DIR, "JavascriptExtensions", "NiftyfishLayout.js")
 
 
 def s(v):
@@ -419,7 +419,7 @@ def fuel_bar():
     return layer("Settings Bar", [layer("Car Settings", items)])
 
 
-NF_SLOTS = 5
+NF_SLOTS = int((W - 8) // SLOT_W)  # as many slots as fit across the row (14); the block only grows as wide as the car needs
 C_WHEEL = "#FF8FA4BF"  # light slate: settings on the thumb wheels
 TRACK_IN = 7      # design units from the slot edge (the highlight is inset 2, so 5 inside it)
 TRACK_Y = 51.3    # 2px track just above the highlight's bottom edge, below the value
@@ -504,6 +504,8 @@ PX_W = s(FLAG_X) + FLAG_PX_W
 
 if __name__ == "__main__":
     assert s(BASE_H) == TARGET_H, "scaled height %d != %d" % (s(BASE_H), TARGET_H)
+    with open(os.path.join(DASH_DIR, "JavascriptExtensions", "Niftyfish.js"), encoding="utf-8") as f:
+        assert "const NF_SLOTS = %d;" % NF_SLOTS in f.read(), "set NF_SLOTS = %d in Niftyfish.js too" % NF_SLOTS
     dash = build()
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(dash, f, ensure_ascii=True, separators=(",", ":"))

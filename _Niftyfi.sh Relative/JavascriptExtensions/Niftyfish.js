@@ -42,7 +42,7 @@ const NF_SETTINGS = [
     ['BB fine', 'dcBrakeBiasFine', 1], ['Power', 'dcEnginePower', 0],
     ['WJ L', 'dcWeightJackerLeft', 0], ['WJ R', 'dcWeightJackerRight', 0]
 ];
-const NF_SLOTS = 5;
+const NF_SLOTS = 14;   // as many as fit across the row; must match NF_SLOTS in build/build_relative.py
 // Mode Switch labels -> setting labels (compared lowercase, spaces removed).
 const NF_ALIAS = {
     bb: 'BB', brakebias: 'BB', bias: 'BB', tc: 'TC', traction: 'TC', tractioncontrol: 'TC', tc1: 'TC',
