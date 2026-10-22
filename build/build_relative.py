@@ -57,7 +57,15 @@ LEADER_Y = PANEL_Y + PANEL_PAD
 DIVIDER_Y = LEADER_Y + ROW_H + 6
 ROWS_Y = DIVIDER_Y + 1 + 6
 PANEL_H = (ROWS_Y + 7 * ROW_H + PANEL_PAD) - PANEL_Y
-BOTTOM_Y = PANEL_Y + PANEL_H + ROW_GAP
+# The Current / Delta block is taller to fit the sector strip above its labels; the rest of the row lines up
+# with its bottom. It sits a little closer to the relative than the other rows do.
+SEC_H = 14
+LAP_Y = PANEL_Y + PANEL_H + 2.85
+BOTTOM_Y = LAP_Y + SEC_H
+SEC_Y = LAP_Y + 8
+SEC_BAR_H = 8
+SEC_IN = 14  # strip inset from the block's sides
+SEC_GAP = 3
 FUEL_Y = BOTTOM_Y + CHIP_H + ROW_GAP
 BASE_H = FUEL_Y + CHIP_H
 FLAG_X = W + GAP
@@ -367,7 +375,23 @@ def bottom_bar():
         {"label": "Current", "w": 124, "value": "nfCurrentLap()", "sample": "1:02.40"},
         {"label": "Delta", "w": 96, "value": "nfDeltaText()", "color_expr": "nfDeltaColor()", "sample": "-0.23"},
     ])
+    bw = block_w(LAPS2_CELLS)
+    laps2["Childrens"][0] = rect("Lap Live_Bg", laps2_x, LAP_Y, bw, CHIP_H + SEC_H, C_PANEL, r=10)
+    laps2["Childrens"].append(sectors(laps2_x, bw))
     return layer("Bottom Bar", [cond, laps1, laps2])
+
+
+def sectors(x, bw):
+    # Fixed slots; the script positions and colours them in pixels for the track's sector count.
+    y, h = s(SEC_Y), s(SEC_Y + SEC_BAR_H) - s(SEC_Y)
+    segs = [rect("Sector%d" % i, s(x + SEC_IN), y, 4, h, "#993A424D", r=2, raw=True,
+                 bind={"Left": js("nfSecLeft(root, %d)" % i), "Width": js("nfSecWidth(root, %d)" % i),
+                       "BackgroundColor": js("nfSecColor(root, %d)" % i), "Visible": js("nfSecVisible(root, %d)" % i)})
+            for i in range(NF_SECS)]
+    return layer("Sectors", segs)
+
+
+NF_SECS = 32  # matches NF_SECS in Niftyfish.js
 
 
 def fuel_bar():
@@ -505,7 +529,9 @@ PX_W = s(FLAG_X) + FLAG_PX_W
 if __name__ == "__main__":
     assert s(BASE_H) == TARGET_H, "scaled height %d != %d" % (s(BASE_H), TARGET_H)
     with open(os.path.join(DASH_DIR, "JavascriptExtensions", "Niftyfish.js"), encoding="utf-8") as f:
-        assert "const NF_SLOTS = %d;" % NF_SLOTS in f.read(), "set NF_SLOTS = %d in Niftyfish.js too" % NF_SLOTS
+        src = f.read()
+        assert "const NF_SLOTS = %d;" % NF_SLOTS in src, "set NF_SLOTS = %d in Niftyfish.js too" % NF_SLOTS
+        assert "const NF_SECS = %d;" % NF_SECS in src, "set NF_SECS = %d in Niftyfish.js too" % NF_SECS
     dash = build()
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(dash, f, ensure_ascii=True, separators=(",", ":"))
@@ -514,7 +540,9 @@ if __name__ == "__main__":
         f.write("const NF_LAYOUT = %s;\n" % json.dumps({
             "slotW": s(SLOT_W), "blockPad": s(4), "flagW": FLAG_PX_W,
             "corner": [fs(24), fs(21), fs(18)],
-            "incMinW": s(INC_W + 8), "incCharW": fs(MONO[VALUE_SIZE][0]), "incPad": s(28)}))
+            "incMinW": s(INC_W + 8), "incCharW": fs(MONO[VALUE_SIZE][0]), "incPad": s(28),
+            "secX": s(W - block_w(LAPS2_CELLS) + SEC_IN), "secW": s(W - SEC_IN) - s(W - block_w(LAPS2_CELLS) + SEC_IN),
+            "secGap": s(SEC_GAP)}))
 
     def count(items):
         return sum(1 + count(i.get("Childrens", [])) for i in items)

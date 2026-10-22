@@ -116,7 +116,7 @@ Example set: `#2F9BFF` · `#3DDC84` · `#F5D547` · `#FF9F1C` · `#FF5A4E` · `#
 - Use fixed-width digits for anything that changes (`font-variant-numeric: tabular-nums` on the web), so values don't jiggle.
 - Punctuation (`:` `.` space) can be narrower; keep `/` and `~` full width.
 - Negative numbers use the true minus `−` (U+2212), never a hyphen: in Chakra Petch it's the same width and height as `+`, so `+6.3` and `−1.3` line up.
-- No spaces around `/`: `12/30`, `P5/18`. `~` means estimated: `12/~30`.
+- Spaces around `/` in the top bar: `12 / 30`, `P5 / 18`. `~` means estimated: `12 / ~30`. Incidents stay tight: `4/17`.
 
 ---
 
@@ -169,6 +169,12 @@ A small square tab flush to the left edge of a panel, carrying a number or categ
 
 ### Label pill (status on a label)
 To show a mode is on (e.g. "auto"), put the label itself on a small text-3 pill with ink text, rather than adding a separate tag.
+
+### Sector strip
+- A row of equal segments across the top of a block, above its labels. The block grows taller for it, and its neighbours line up with the block's bottom.
+- Uses the standard racing colours, even where they differ from the semantic table: purple for fastest in class this session, green for your best, yellow for slower than your best.
+- The sector you're in is light slate at 55%, and the ones still to come are neutral-tab at 60%.
+- A finished lap stays up for 4 seconds before the strip resets.
 
 ### Warning block
 - Normal until 75% of a limit.
