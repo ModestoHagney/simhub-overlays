@@ -4,7 +4,7 @@ My iRacing overlays for SimHub, plus the scripts that generate them.
 
 | Folder | What it is |
 |---|---|
-| `_Niftyfi.sh Relative` | Relative overlay (717 × 385): relative, top and bottom bars, car settings, flag pop-out |
+| `_Niftyfi.sh Relative` | Relative overlay (717 × 393): relative, top and bottom bars, car settings, flag pop-out |
 | `_Niftyfi.sh Fuel` | Fuel overlay (358 × 116): race fuel and pit window, the fuel the race needs in practice and in the menu, tyres |
 | `_Niftyfi.sh Rejoin` | Rejoin / pit exit pop-up and pit speed guide (fixed 1000 × 120 frame) |
 | `build` | Python scripts that write the `.djson` dashboard files. Edit these, not the `.djson` |
@@ -34,10 +34,11 @@ python build/build_rejoin.py
 python build/build_fuel.py
 ```
 
-The fuel sums can be checked without SimHub:
+The fuel sums and the relative's sector colours can be checked without SimHub:
 
 ```bash
 node build/check_fuel.js
+node build/check_sectors.js
 ```
 
 Reopen the dashboard in SimHub afterwards. The logic lives in each overlay's `JavascriptExtensions` folder and is edited by hand.

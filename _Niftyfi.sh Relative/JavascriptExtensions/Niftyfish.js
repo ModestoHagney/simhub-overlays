@@ -19,7 +19,7 @@ const NF_MINUS = '−';  // true minus: same width and height as '+' in Chakra P
 // Pixel sizes come from NiftyfishLayout.js, which the layout script writes alongside the dashboard.
 function nfL() {
     return typeof NF_LAYOUT !== 'undefined' ? NF_LAYOUT
-        : { slotW: 46, blockPad: 3, flagW: 50, corner: [16.8, 14.7, 12.6], incMinW: 62, incCharW: 10.5, incPad: 20 };
+        : { slotW: 46, blockPad: 3, flagW: 50, corner: [16.8, 14.7, 12.6], incMinW: 62, incCharW: 10.5, incPad: 20, secX: 511, secW: 140, secGap: 2 };
 }
 const NF_FLAG_MS = 250;
 const NF_FLAG_BASE = {
@@ -249,7 +249,7 @@ function nfTabFg(root, slot) { return nfIsMulticlass() || slot == 0 ? NF.dark : 
 
 function nfPos(root, slot) {
     const p = Number(isnull(nfGet(root, slot, 'LivePositionInClass'), 0));
-    return p > 0 ? String(p) : '-';
+    return p > 0 ? String(p) : '--';
 }
 
 // Returns null when the car can't be found in the standings.
@@ -446,10 +446,10 @@ function nfTimeLeft() { return nfClock(nfSecs($prop('DataCorePlugin.GameData.Ses
 
 function nfLapCounter() {
     const cur = Math.max(1, Number(isnull($prop('DataCorePlugin.GameData.CurrentLap'), 0)));
-    if (nfIsLapRace()) return Math.min(cur, nfLapsTotal()) + '/' + nfLapsTotal();
+    if (nfIsLapRace()) return Math.min(cur, nfLapsTotal()) + ' / ' + nfLapsTotal();
     if (nfIsRace()) {
         const est = Math.round(Number(isnull(nfClassProp('EstimatedTotalLaps'), 0)));
-        if (est > 0) return cur + '/~' + est;
+        if (est > 0) return cur + ' / ~' + est;
     }
     return String(cur);
 }
@@ -458,7 +458,7 @@ function nfPosText() {
     const p = Number(isnull($prop('benofficial2.Player.LivePositionInClass'), 0));
     const n = Number(isnull(nfClassProp('DriverCount'), 0));
     if (p <= 0) return '--';
-    return n > 0 ? 'P' + p + '/' + n : 'P' + p;
+    return n > 0 ? 'P' + p + ' / ' + n : 'P' + p;
 }
 
 function nfIncCount() { return Number(isnull($prop('benofficial2.Player.TeamIncidentCount'), 0)); }
@@ -629,6 +629,123 @@ function nfDeltaColor() {
     if (!nfDeltaOk()) return NF.muted;
     const d = nfDeltaValue();
     return d < -0.005 ? NF.green : d > 0.005 ? NF.red : NF.text;
+}
+
+// ---------- sectors (strip above Current / Delta) ----------
+// iRacing gives only the sector start points, so sectors are timed here for every car from LapDistPct and
+// SessionTime, with the crossing time interpolated between frames. Purple = fastest in your class this session,
+// green = your best, yellow = slower. A finished lap stays up for NF_SEC_HOLD before the strip resets.
+const NF_SECS = 32;  // ponytail: tracks with more sectors show the first 32
+const NF_SEC_HOLD = 4;
+const NF_SEC_NOW = '#8C8FA4BF', NF_SEC_TODO = '#993A424D';
+
+function nfSecStarts(root) {
+    const track = $prop('DataCorePlugin.GameRawData.SessionData.WeekendInfo.TrackID');
+    if (root.sTrack !== track) {
+        root.sTrack = track;
+        root.sStarts = [];
+        for (let i = 0; i < 64; i++) {
+            const p = $prop('DataCorePlugin.GameRawData.SessionData.SplitTimeInfo.Sectors' + format(i, '00') + '.SectorStartPct');
+            if (p == null) break;
+            root.sStarts.push(Number(p));
+        }
+    }
+    return root.sStarts;
+}
+
+function nfSecIndex(starts, pct) {
+    let i = 0;
+    while (i + 1 < starts.length && pct >= starts[i + 1]) i++;
+    return i;
+}
+
+function nfSecReset(root, sess) {
+    root.sSess = sess;
+    root.sCars = {};      // per car: { i: sector, t, p: last time and pct, from: time it entered sector i }
+    root.sClassBest = {}; // class -> [best time per sector]
+    root.sMyBest = [];
+    root.sMine = [];      // colours of your current lap
+    root.sHold = null;
+}
+
+// Runs once per telemetry frame however many segments ask for it.
+function nfSecUpdate(root) {
+    const t = Number(nfTel('SessionTime'));
+    if (root.sT === t) return;
+    const sess = nfTel('SessionNum');
+    if (root.sSess !== sess || !(t >= root.sT)) nfSecReset(root, sess);
+    root.sT = t;
+    const starts = nfSecStarts(root);
+    const n = starts.length;
+    const pcts = nfTel('CarIdxLapDistPct'), classes = nfTel('CarIdxClass');
+    const me = Number(nfTel('PlayerCarIdx'));
+    if (n < 2 || pcts == null) return;
+    for (let c = 0; c < pcts.length; c++) {
+        const pct = Number(pcts[c]);
+        const car = root.sCars[c];
+        if (!(pct >= 0)) { delete root.sCars[c]; continue; }
+        const i = nfSecIndex(starts, pct);
+        if (!car) { root.sCars[c] = { i: i, t: t, p: pct, from: null }; continue; }
+        if (i !== car.i) {
+            const next = (car.i + 1) % n, span = ((pct - car.p) % 1 + 1) % 1;
+            // No car laps in under 4s, so anything faster is a tow or reset rather than driving.
+            if (i === next && span <= (t - car.t) / 4) {
+                // Interpolate the moment the car crossed the boundary between the last two frames.
+                const b = starts[next], run = ((b - car.p) % 1 + 1) % 1;
+                const at = car.t + (span > 0 ? (t - car.t) * run / span : 0);
+                if (car.from != null) nfSecDone(root, c, c === me, classes ? classes[c] : 0, car.i, at - car.from, n);
+                else if (c === me) nfSecMine(root, car.i, NF_SEC_TODO, n);
+                car.from = at;
+            } else {
+                car.from = null;  // jumped (tow, reset, pit exit): no time for this sector
+                if (c === me) root.sMine = [];
+            }
+            car.i = i;
+        }
+        car.t = t;
+        car.p = pct;
+    }
+}
+
+function nfSecDone(root, c, mine, cls, i, time, n) {
+    const best = root.sClassBest[cls] = root.sClassBest[cls] || [];
+    if (mine) {
+        const col = !(best[i] > 0) || time <= best[i] ? NF.purple
+            : !(root.sMyBest[i] > 0) || time <= root.sMyBest[i] ? NF.green : NF.absOn;
+        if (!(root.sMyBest[i] > 0) || time < root.sMyBest[i]) root.sMyBest[i] = time;
+        nfSecMine(root, i, col, n);
+    }
+    if (!(best[i] > 0) || time < best[i]) best[i] = time;
+}
+
+function nfSecMine(root, i, col, n) {
+    root.sMine[i] = col;
+    if (i === n - 1) {
+        root.sHold = { cols: root.sMine, until: root.sT + NF_SEC_HOLD };
+        root.sMine = [];
+    }
+}
+
+function nfSecCount(root) { return Math.min(nfSecStarts(root).length, NF_SECS); }
+function nfSecVisible(root, i) { const n = nfSecCount(root); return n > 1 && i < n; }
+
+function nfSecColor(root, i) {
+    nfSecUpdate(root);
+    const h = root.sHold;
+    if (h && root.sT < h.until) return h.cols[i] || NF_SEC_TODO;
+    const car = root.sCars ? root.sCars[Number(nfTel('PlayerCarIdx'))] : null;
+    if (root.sMine[i]) return root.sMine[i];
+    return car && car.i === i ? NF_SEC_NOW : NF_SEC_TODO;
+}
+
+// Equal widths snapped to whole pixels, with a fixed gap between segments.
+function nfSecLeft(root, i) {
+    const L = nfL(), n = nfSecCount(root);
+    return L.secX + Math.round(i * (L.secW + L.secGap) / n);
+}
+function nfSecWidth(root, i) {
+    const L = nfL(), n = nfSecCount(root);
+    return Math.max(1, L.secX + Math.round((i + 1) * (L.secW + L.secGap) / n) - L.secGap - nfSecLeft(root, i));
 }
 
 // ---------- car settings block ----------
