@@ -45,7 +45,9 @@ function fuMenu() {
     return !FU_SETUP && fuOn() && fuBool('benofficial2.Session.SessionScreen')
         && !(fuRaceSession() && fuBool('benofficial2.Session.RaceStarted'));
 }
-function fuShow() { return fuInCar() || fuMenu(); }
+// iRacing's UI hidden (camera state bit 8): hide the overlay with it.
+function fuUiHidden() { const v = fuTel('CamCameraState'); return (fuNum(v) & 8) != 0 || String(v).indexOf('UIHidden') >= 0; }
+function fuShow() { return FU_SETUP || ((fuInCar() || fuMenu()) && !fuUiHidden()); }
 
 function fuPerLap() { return fuCalc('ConsumptionPerLapAvg'); }
 function fuReady() { return fuCalc('Tracker.ValidLapCount') >= FU_MIN_LAPS && fuPerLap() > 0; }
