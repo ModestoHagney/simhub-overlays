@@ -643,13 +643,15 @@ const NF_SEC_HOLD = 4;
 const NF_SEC_NOW = '#8C8FA4BF', NF_SEC_TODO = '#993A424D';
 
 function nfSecStarts(root) {
-    const track = $prop('DataCorePlugin.GameRawData.SessionData.WeekendInfo.TrackID');
+    const track = $prop('DataCorePlugin.GameRawData.SessionData.WeekendInfo.TrackName');
     if (root.sTrack !== track) {
         root.sTrack = track;
         root.sStarts = [];
-        for (let i = 0; i < 64; i++) {
-            const p = $prop('DataCorePlugin.GameRawData.SessionData.SplitTimeInfo.Sectors' + format(i, '00') + '.SectorStartPct');
-            if (p == null) break;
+        // From the iRacing Extra Properties plugin (SimHub doesn't pass iRacing's sector list through).
+        // Unused slots are empty or don't go up, so the list stops there.
+        for (let i = 1; i <= 64; i++) {
+            const p = $prop('IRacingExtraProperties.Sector_' + format(i, '00') + '_SectorStartPct');
+            if (p == null || p === '' || (i > 1 && !(Number(p) > root.sStarts[i - 2]))) break;
             root.sStarts.push(Number(p));
         }
     }

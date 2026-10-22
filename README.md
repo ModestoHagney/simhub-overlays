@@ -43,4 +43,4 @@ node build/check_sectors.js
 
 Reopen the dashboard in SimHub afterwards. The logic lives in each overlay's `JavascriptExtensions` folder and is edited by hand.
 
-Needs the benofficial2 plugin, and Donutz Mode Switch for the thumb-wheel labels.
+Needs the benofficial2 plugin, iRacing Extra Properties for the sector points, and Donutz Mode Switch for the thumb-wheel labels.

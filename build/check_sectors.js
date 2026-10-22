@@ -2,10 +2,10 @@
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const src = fs.readFileSync(path.join(__dirname, '..', '_Niftyfi.sh Relative', 'JavascriptExtensions', 'Niftyfish.js'), 'utf8');
 
-const T = 'DataCorePlugin.GameRawData.Telemetry.', S = 'DataCorePlugin.GameRawData.SessionData.';
+const T = 'DataCorePlugin.GameRawData.Telemetry.', S = 'DataCorePlugin.GameRawData.SessionData.', X = 'IRacingExtraProperties.Sector_';
 const p = {
-    [S + 'WeekendInfo.TrackID']: 1, [S + 'SplitTimeInfo.Sectors00.SectorStartPct']: 0,
-    [S + 'SplitTimeInfo.Sectors01.SectorStartPct']: 0.3, [S + 'SplitTimeInfo.Sectors02.SectorStartPct']: 0.6,
+    [S + 'WeekendInfo.TrackName']: 'limerock', [X + '01_SectorStartPct']: 0,
+    [X + '02_SectorStartPct']: 0.3, [X + '03_SectorStartPct']: 0.6, [X + '04_SectorStartPct']: 0,  // unused slot
     [T + 'SessionNum']: 0, [T + 'PlayerCarIdx']: 0, [T + 'CarIdxClass']: [7, 7],
 };
 const $prop = k => (k in p ? p[k] : null);
