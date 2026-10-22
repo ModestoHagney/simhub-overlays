@@ -27,7 +27,14 @@ function nrNow() { return new Date().getTime(); }
 
 function nrRunning() {
     return nrBool('benofficial2.iRacingRunning') && !nrBool('benofficial2.Session.SessionScreen')
-        && !nrBool(NR_TEL + 'IsReplayPlaying') && nrNum(nrTel('PlayerCarTowTime')) <= 0;
+        && !nrBool(NR_TEL + 'IsReplayPlaying') && nrNum(nrTel('PlayerCarTowTime')) <= 0
+        && !nrUiHidden();
+}
+
+// iRacing's UI hidden (camera state bit 8). SimHub may pass it as a number or as the flag names.
+function nrUiHidden() {
+    const v = nrTel('CamCameraState');
+    return (nrNum(v) & 8) != 0 || String(v).indexOf('UIHidden') >= 0;
 }
 
 // Races only count once the green flag is out and there's no caution (grid, pace laps, safety car).

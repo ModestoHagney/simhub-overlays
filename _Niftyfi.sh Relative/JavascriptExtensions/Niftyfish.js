@@ -97,9 +97,13 @@ function nfTel(v) { return $prop(NF_TEL + v); }
 // Setup mode: show the overlay all the time (even outside a session) to size and position it in SimHub.
 const NF_SETUP = false;
 
+// iRacing's UI hidden (camera state bit 8): hide the overlay with it.
+// SimHub may pass it as a number or as the flag names, so both are checked.
+function nfUiHidden() { const v = nfTel('CamCameraState'); return (Number(v) & 8) != 0 || String(v).indexOf('UIHidden') >= 0; }
+
 function nfShow() {
     if (NF_SETUP) return true;
-    return nfBool('benofficial2.iRacingRunning') && !nfBool('benofficial2.Session.SessionScreen');
+    return nfBool('benofficial2.iRacingRunning') && !nfBool('benofficial2.Session.SessionScreen') && !nfUiHidden();
 }
 function nfIsRace() { return nfBool('benofficial2.Session.Race'); }
 function nfIsLoneQual() { return nfBool('benofficial2.Session.LoneQual'); }
