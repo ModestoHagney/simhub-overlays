@@ -31,10 +31,9 @@ function nrRunning() {
         && !nrUiHidden();
 }
 
-// iRacing's UI hidden (camera state bit 8). SimHub may pass it as a number or as the flag names.
+// iRacing's UI hidden (camera state bit 8).
 function nrUiHidden() {
-    const v = nrTel('CamCameraState');
-    return (nrNum(v) & 8) != 0 || String(v).indexOf('UIHidden') >= 0;
+    return (nrNum(nrTel('CamCameraState')) & 8) != 0;
 }
 
 // Races only count once the green flag is out and there's no caution (grid, pace laps, safety car).

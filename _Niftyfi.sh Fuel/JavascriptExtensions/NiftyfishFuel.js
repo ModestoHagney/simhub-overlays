@@ -46,7 +46,7 @@ function fuMenu() {
         && !(fuRaceSession() && fuBool('benofficial2.Session.RaceStarted'));
 }
 // iRacing's UI hidden (camera state bit 8): hide the overlay with it.
-function fuUiHidden() { const v = fuTel('CamCameraState'); return (fuNum(v) & 8) != 0 || String(v).indexOf('UIHidden') >= 0; }
+function fuUiHidden() { return (fuNum(fuTel('CamCameraState')) & 8) != 0; }
 function fuShow() { return FU_SETUP || ((fuInCar() || fuMenu()) && !fuUiHidden()); }
 
 function fuPerLap() { return fuCalc('ConsumptionPerLapAvg'); }
