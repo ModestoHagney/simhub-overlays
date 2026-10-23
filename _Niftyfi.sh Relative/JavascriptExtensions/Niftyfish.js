@@ -644,8 +644,11 @@ const NF_SEC_NOW = '#8C8FA4BF', NF_SEC_TODO = '#993A424D';
 
 function nfSecStarts(root) {
     const track = $prop('DataCorePlugin.GameRawData.SessionData.WeekendInfo.TrackName');
-    if (root.sTrack !== track) {
+    // Extra Properties can fill in after the track loads, so an empty list is retried every second.
+    const retry = root.sStarts && root.sStarts.length < 2 && nfNow() - root.sTried > 1000;
+    if (root.sTrack !== track || retry) {
         root.sTrack = track;
+        root.sTried = nfNow();
         root.sStarts = [];
         // From the iRacing Extra Properties plugin (SimHub doesn't pass iRacing's sector list through).
         // Unused slots are empty or don't go up, so the list stops there.

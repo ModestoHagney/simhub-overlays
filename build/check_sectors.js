@@ -54,4 +54,12 @@ assert.strictEqual(lefts[2] + widths[2], L.secX + L.secW);
 assert.strictEqual(lefts[1] - (lefts[0] + widths[0]), L.secGap);
 assert(nf.nfSecVisible(r2, 2) && !nf.nfSecVisible(r2, 3));
 
+// Extra Properties not ready when the track loads: no strip, then it appears once they fill in.
+const r3 = {}, saved = p[X + '02_SectorStartPct'];
+delete p[X + '02_SectorStartPct'];
+assert(!nf.nfSecVisible(r3, 0), 'no strip without sector points');
+p[X + '02_SectorStartPct'] = saved;
+r3.sTried -= 2000;  // a second later
+assert(nf.nfSecVisible(r3, 2) && !nf.nfSecVisible(r3, 3), 'strip appears once the sector points arrive');
+
 console.log('sectors ok');
