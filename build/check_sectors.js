@@ -15,35 +15,69 @@ const nf = new Function('$prop', 'isnull', 'format', src + '\nreturn { NF, nfSec
 const NU = nf.NF;
 const NOW = '#8C8FA4BF', TODO = '#993A424D';
 
-// Player is car 0, car 1 is in the same class. Each step moves time on by dt and puts both cars at a lap position.
-const r2 = {};
+// Player is car 0, car 1 is in the same class. Cars move in 0.05s frames, so crossings land where they would live.
+const r2 = {}, pos = [-1, -1];  // -1: not on track
 let t = 100;
-const step = (dt, me, other) => { t += dt; p[T + 'SessionTime'] = t; p[T + 'CarIdxLapDistPct'] = [me, other]; return [0, 1, 2].map(i => nf.nfSecColor(r2, i)); };
-// Cars land exactly on sector starts (0, 0.3, 0.6), so each sector time is just the time between steps.
-let c = step(0.05, 0.55, 0.55);       // joined mid-lap in sector 1
-assert.deepStrictEqual(c, [TODO, NOW, TODO]);
-c = step(1, 0.6, 0.6);                // both enter sector 2: sector 1 was partial, so no colour
-assert.deepStrictEqual(c, [TODO, TODO, NOW]);
-c = step(30, 0, 0);                   // sector 2 in 30s each: a tie with the class best is purple
-assert.deepStrictEqual(c, [TODO, TODO, NU.purple]);
-c = step(1, 0.1, 0.1);                // finished lap held for 4s
-assert.deepStrictEqual(c, [TODO, TODO, NU.purple]);
-c = step(4, 0.2, 0.2);                // hold over: back to the current lap
-assert.deepStrictEqual(c, [NOW, TODO, TODO]);
-c = step(5, 0.3, 0.3);                // sector 0 in 10s each
-c = step(12, 0.6, 0.6);               // sector 1 in 12s each
-assert.deepStrictEqual(c, [NU.purple, NU.purple, NOW]);
-c = step(20, 0.9, 0);                 // car 1 sector 2 in 20s: new class best
-c = step(5, 0, 0.1);                  // your sector 2 in 25s: beats your 30 but not the class 20
-assert.strictEqual(c[2], NU.green, 'personal best but not class best is green: ' + c);
-c = step(5, 0.2, 0.2);
-c = step(5, 0.3, 0.3);                // your sector 0 in 10s: equal to the class best, purple again
-c = step(14, 0.6, 0.6);               // your sector 1 in 14s: slower than your 12 -> yellow
-assert.deepStrictEqual(c, [NU.purple, NU.absOn, NOW]);
+p[T + 'CarIdxOnPitRoad'] = [false, false];
+const frame = dt => { t += dt; p[T + 'SessionTime'] = t; p[T + 'CarIdxLapDistPct'] = pos.slice(); return [0, 1, 2].map(i => nf.nfSecColor(r2, i)); };
+// Drives car c forward to pct `to` over `secs`.
+const drive = (c, to, secs) => {
+    const from = pos[c], d = ((to - from) % 1 + 1) % 1, k = Math.ceil(secs / 0.05);
+    let col;
+    for (let j = 1; j <= k; j++) { pos[c] = j === k ? to : (from + d * j / k) % 1; col = frame(secs / k); }
+    return col;
+};
+// Car c comes on track just before the line, drives one lap with these sector times, then leaves.
+const lap = (c, secs) => {
+    pos[c] = 0.99; frame(0.05); drive(c, 0, 0.2);
+    let col;
+    [0.3, 0.6, 0].forEach((to, i) => { col = drive(c, to, secs[i]); });
+    pos[c] = -1; frame(0.05);
+    return col;
+};
+const G = NU.green, P = NU.purple, Y = NU.absOn;
+
+// Joined mid-lap: the partial sector gets no colour.
+pos[0] = 0.55;
+assert.deepStrictEqual(frame(0.05), [TODO, NOW, TODO]);
+assert.deepStrictEqual(drive(0, 0.6, 1), [TODO, TODO, NOW]);
+assert.deepStrictEqual(drive(0, 0, 20), [TODO, TODO, G], 'first time with nobody to beat is green, not purple');
+assert.deepStrictEqual(drive(0, 0.1, 1), [TODO, TODO, G], 'finished lap held for 4s');
+assert.deepStrictEqual(drive(0, 0.2, 4), [NOW, TODO, TODO], 'hold over: back to the current lap');
+pos[0] = -1; frame(0.05);
+
+assert.deepStrictEqual(lap(0, [20, 20, 19.9]), [G, G, G], 'your first lap alone is green');
+lap(1, [18, 25, 19]);
+assert.deepStrictEqual(lap(0, [17, 21, 19.5]), [P, Y, G], 'beat car 1 and yourself = purple, slower than you = yellow, your best only = green');
+
+// One blank frame, then SessionNum as text: neither is a new session, so the bests stay.
+p[T + 'SessionTime'] = null; [0, 1, 2].map(i => nf.nfSecColor(r2, i));
+p[T + 'SessionNum'] = '0';
+assert.deepStrictEqual(lap(0, [17.5, 20.5, 19.2]), [Y, Y, G], 'bests survive a blank frame');
+
+// Pit road in sector 1: no time for it.
+pos[0] = 0.99; frame(0.05); drive(0, 0, 0.2); drive(0, 0.3, 16);
+p[T + 'CarIdxOnPitRoad'] = [true, false]; drive(0, 0.45, 10);
+p[T + 'CarIdxOnPitRoad'] = [false, false]; drive(0, 0.6, 5);
+assert.deepStrictEqual(drive(0, 0, 19.1), [P, TODO, G], 'a sector with pit road in it gets no colour');
+pos[0] = -1; frame(0.05);
+
+// SimHub missed 2s in sector 1: no time for it.
+pos[0] = 0.99; frame(0.05); drive(0, 0, 0.2); drive(0, 0.3, 18); drive(0, 0.4, 3);
+pos[0] = 0.45; frame(2);
+drive(0, 0.6, 3);
+assert.deepStrictEqual(drive(0, 0, 19.05), [Y, TODO, G], 'a sector with missed frames gets no colour');
+pos[0] = -1; frame(0.05);
+
+// No class data: nothing recorded, so no purple from an empty class.
+p[T + 'CarIdxClass'] = null;
+assert.deepStrictEqual(lap(0, [30, 30, 30]), [TODO, TODO, TODO]);
+p[T + 'CarIdxClass'] = [7, 7];
 
 // A jump (tow, reset) drops the lap so far.
-c = step(1, 0.1, 0.7);
-assert.deepStrictEqual(c, [NOW, TODO, TODO]);
+pos[0] = 0.5; frame(5);
+pos[0] = 0.1;
+assert.deepStrictEqual(frame(0.05), [NOW, TODO, TODO]);
 
 // Equal widths, whole pixels, fixed gap, only as many slots as the track has sectors.
 const L = { secX: 511, secW: 140, secGap: 2 };

@@ -492,7 +492,7 @@ def flag():
 
 def build():
     root = layer("Niftyfi.sh Relative", [top_bar(), relative(), bottom_bar(), fuel_bar(), flag()],
-                 visible="nfShow()", group=False)
+                 visible="nfShow(root)", group=False)
     return {
         "DashboardDebugManager": {"_dashSettingsStores": {}},
         "Version": 2,

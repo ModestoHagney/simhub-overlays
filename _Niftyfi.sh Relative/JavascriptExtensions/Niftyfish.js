@@ -100,7 +100,9 @@ const NF_SETUP = false;
 // iRacing's UI hidden (camera state bit 8): hide the overlay with it.
 function nfUiHidden() { return (Number(nfTel('CamCameraState')) & 8) != 0; }
 
-function nfShow() {
+// Takes root so sector timing keeps running while the overlay is hidden (garage, menus, UI off).
+function nfShow(root) {
+    if (root) nfSecUpdate(root);
     if (NF_SETUP) return true;
     return nfBool('benofficial2.iRacingRunning') && !nfBool('benofficial2.Session.SessionScreen') && !nfUiHidden();
 }
@@ -636,8 +638,8 @@ function nfDeltaColor() {
 
 // ---------- sectors (strip above Current / Delta) ----------
 // iRacing gives only the sector start points, so sectors are timed here for every car from LapDistPct and
-// SessionTime, with the crossing time interpolated between frames. Purple = fastest in your class this session,
-// green = your best, yellow = slower. A finished lap stays up for NF_SEC_HOLD before the strip resets.
+// SessionTime, with the crossing time interpolated between frames. Purple = beat every other car in your class
+// this session (and your own best), green = your best, yellow = slower. A finished lap stays up for NF_SEC_HOLD before the strip resets.
 const NF_SECS = 32;  // ponytail: tracks with more sectors show the first 32
 const NF_SEC_HOLD = 4;
 const NF_SEC_NOW = '#8C8FA4BF', NF_SEC_TODO = '#993A424D';
@@ -670,7 +672,7 @@ function nfSecIndex(starts, pct) {
 function nfSecReset(root, sess) {
     root.sSess = sess;
     root.sCars = {};      // per car: { i: sector, t, p: last time and pct, from: time it entered sector i }
-    root.sClassBest = {}; // class -> [best time per sector]
+    root.sClassBest = {}; // class -> [best time per sector, other cars only]
     root.sMyBest = [];
     root.sMine = [];      // colours of your current lap
     root.sHold = null;
@@ -678,14 +680,17 @@ function nfSecReset(root, sess) {
 
 // Runs once per telemetry frame however many segments ask for it.
 function nfSecUpdate(root) {
-    const t = Number(nfTel('SessionTime'));
+    const t = Number(nfTel('SessionTime')), rawSess = nfTel('SessionNum');
+    // A blank frame is skipped. It used to count as a new session and wipe everyone's bests mid-race.
+    if (!(t > 0) || rawSess == null || rawSess === '') return;
     if (root.sT === t) return;
-    const sess = nfTel('SessionNum');
-    if (root.sSess !== sess || !(t >= root.sT)) nfSecReset(root, sess);
+    const sess = Number(rawSess);
+    if (root.sSess !== sess || t < root.sT - 1) nfSecReset(root, sess);
+    const dt = t - root.sT;
     root.sT = t;
     const starts = nfSecStarts(root);
     const n = starts.length;
-    const pcts = nfTel('CarIdxLapDistPct'), classes = nfTel('CarIdxClass');
+    const pcts = nfTel('CarIdxLapDistPct'), classes = nfTel('CarIdxClass'), pits = nfTel('CarIdxOnPitRoad');
     const me = Number(nfTel('PlayerCarIdx'));
     if (n < 2 || pcts == null) return;
     for (let c = 0; c < pcts.length; c++) {
@@ -694,14 +699,17 @@ function nfSecUpdate(root) {
         if (!(pct >= 0)) { delete root.sCars[c]; continue; }
         const i = nfSecIndex(starts, pct);
         if (!car) { root.sCars[c] = { i: i, t: t, p: pct, from: null }; continue; }
+        // Missed frames (SimHub busy) or pit road: this sector gets no time.
+        if (dt > 1 || (pits && pits[c] == true)) car.from = null;
         if (i !== car.i) {
             const next = (car.i + 1) % n, span = ((pct - car.p) % 1 + 1) % 1;
             // No car laps in under 4s, so anything faster is a tow or reset rather than driving.
-            if (i === next && span <= (t - car.t) / 4) {
+            if (i === next && span <= (t - car.t) / 4 && dt <= 1) {
                 // Interpolate the moment the car crossed the boundary between the last two frames.
                 const b = starts[next], run = ((b - car.p) % 1 + 1) % 1;
                 const at = car.t + (span > 0 ? (t - car.t) * run / span : 0);
-                if (car.from != null) nfSecDone(root, c, c === me, classes ? classes[c] : 0, car.i, at - car.from, n);
+                const cls = classes ? classes[c] : null;  // no class: not recorded, so classes never mix
+                if (car.from != null && cls != null) nfSecDone(root, c, c === me, cls, car.i, at - car.from, n);
                 else if (c === me) nfSecMine(root, car.i, NF_SEC_TODO, n);
                 car.from = at;
             } else {
@@ -718,12 +726,12 @@ function nfSecUpdate(root) {
 function nfSecDone(root, c, mine, cls, i, time, n) {
     const best = root.sClassBest[cls] = root.sClassBest[cls] || [];
     if (mine) {
-        const col = !(best[i] > 0) || time <= best[i] ? NF.purple
-            : !(root.sMyBest[i] > 0) || time <= root.sMyBest[i] ? NF.green : NF.absOn;
-        if (!(root.sMyBest[i] > 0) || time < root.sMyBest[i]) root.sMyBest[i] = time;
+        const my = root.sMyBest[i], pb = !(my > 0) || time <= my;
+        // Purple needs another car's time to beat, so a first sector or a lone run is green, not purple.
+        const col = pb && best[i] > 0 && time <= best[i] ? NF.purple : pb ? NF.green : NF.absOn;
+        if (!(my > 0) || time < my) root.sMyBest[i] = time;
         nfSecMine(root, i, col, n);
-    }
-    if (!(best[i] > 0) || time < best[i]) best[i] = time;
+    } else if (!(best[i] > 0) || time < best[i]) best[i] = time;
 }
 
 function nfSecMine(root, i, col, n) {
