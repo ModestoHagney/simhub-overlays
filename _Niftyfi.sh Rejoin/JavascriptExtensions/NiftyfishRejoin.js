@@ -6,8 +6,7 @@
 const NR_GAPS = { rejoin: [3.5, 1.5], pit: [5.0, 2.5] };
 const NR_SCAN = 8;          // relative rows to look through for cars on track
 const NR_HOLD_MS = 1500;    // green "clear" after the pop-up's reason goes away
-const NP_HOLD_MS = 1000;    // green "limiter on" before the pit speed guide hides
-const NP_RANGE = [20, 60];  // pit speed bar: from 20 under the limit to 60 over
+const NP_FLASH_MS = 500;    // pit guide flash: on for this long, then off for this long
 
 const NR_TEL = 'DataCorePlugin.GameRawData.Telemetry.';
 const NR_SESSION = 'DataCorePlugin.GameRawData.SessionData.';
@@ -147,7 +146,19 @@ function nrBar() { return nrOnRed() ? NR.whiteBar : NR.inkBar; }
 function nrBarVisible() { return nrState() > 0; }
 function nrBarW(full) { return Math.max(1, Math.round(full * Math.min(nrGap() / nrLimits()[0], 1))); }
 
-// ---------- pit speed guide ----------
+// ---------- pit guide ----------
+// Speed and target, a limiter word, and a distance label with a bar that closes from both ends:
+//   entry (first entry line to pit road)  -> distance to the entry
+//   box / exit (on pit road)              -> distance to your box while it's ahead, then to the exit line
+//   stall                                 -> just the speed and limiter
+//   after the exit line, on track         -> hidden, or flashing when the limiter is still on
+// iRacing PlayerTrackSurface: 0 off track, 1 pit box, 2 first entry line to the blue cone at exit, 3 track.
+
+const NP_X = 'IRacingExtraProperties.iRacing_';
+const NP = {
+    blue: '#D95FB0FF', toneBlue: '#FF2E6FB5', toneOrange: '#FF9A4A08', toneRed: '#FF6E1A1A',
+    you: '#FF4FE08F', auto: '#FFFFE485',   // limiter pill: you pressed it / the game's auto limiter
+};
 
 function npMetric() { return nrNum(nrTel('DisplayUnits')) === 1; }
 
@@ -161,40 +172,87 @@ function npLimit() {
 
 function npSpeed() { const ms = nrNum(nrTel('Speed')); return npMetric() ? ms * 3.6 : ms * 2.236936; }
 function npLimiterOn() { return (nrNum(nrTel('EngineWarnings')) & 0x10) !== 0; }
-function npInZone() { return nrRunning() && (nrOnPitRoad() || nrPitEntry()) && !nrInStall() && npLimit() > 0; }
+// The limiter button's own state: false while the limiter is on means the game's auto limiter turned it on.
+function npDriver() { return nrBool(NR_TEL + 'dcPitSpeedLimiterToggle'); }
 function npDelta() { return Math.round(npSpeed() - npLimit()); }
 
-// 3 = red (more than 5 over), 2 = orange (over), 1 = yellow (under, limiter off), 0 = green (under, limiter on).
-function npState() {
-    const d = npDelta();
-    if (d > 5) return 3;
-    if (d > 0) return 2;
-    return npLimiterOn() ? 0 : 1;
+// Track length in metres ("1.93 km").
+function npTrackLen() {
+    const raw = String(isnull($prop(NR_SESSION + 'WeekendInfo.TrackLength'), ''));
+    return nrNum(raw) * (raw.indexOf('mi') >= 0 ? 1609.344 : 1000);
+}
+// How far ahead of b the point a is, as a fraction of a lap.
+function npFwd(a, b) { return ((a - b) % 1 + 1) % 1; }
+function npBoxDist() {
+    const box = $prop(NR_SESSION + 'DriverInfo.DriverPitTrkPct');
+    return box == null ? -1 : npFwd(nrNum(box), nrNum(nrTel('LapDistPct'))) * npTrackLen();
+}
+function npExitDist() { return nrNum($prop(NP_X + 'DistanceToPitExit')); }
+
+// 'stall', 'entry', 'box', 'exit' (on pit road: box still ahead, or already past it),
+// 'afterExit' (exit line to the blue cone), or 'track'.
+function npStage() {
+    const surface = nrNum(nrTel('PlayerTrackSurface'));
+    if (nrInStall() || surface === 1) return 'stall';
+    if (surface !== 2) return 'track';
+    if (nrOnPitRoad()) { const b = npBoxDist(); return b >= 0 && b < npExitDist() ? 'box' : 'exit'; }
+    const ent = $prop(NP_X + 'PitEntryTrkPct'), ext = $prop(NP_X + 'PitExitTrkPct');
+    if (ent == null || ext == null) return 'entry';
+    // Not on pit road yet, or already off it: whichever line is closer decides.
+    const car = nrNum(nrTel('LapDistPct'));
+    return npFwd(nrNum(ent), car) < npFwd(car, nrNum(ext)) ? 'entry' : 'afterExit';
 }
 
-// Shown in the zone until it's been green for NP_HOLD_MS.
+// Metres to the stage's target, or -1 when it has none.
+function npDist(stage) {
+    if (stage === 'entry') return nrNum($prop(NP_X + 'DistanceToPitEntry'));
+    if (stage === 'box') return npBoxDist();
+    if (stage === 'exit') return npExitDist();
+    return -1;
+}
+
+// Setup mode shows the guide all the time to size and position it.
 function npVisible(root) {
     if (NR_SETUP) return true;
-    if (!npInZone()) { root.pg = 0; return false; }
-    const now = nrNow();
-    if (npState() !== 0) { root.pg = now; return true; }
-    return root.pg > 0 && now - root.pg < NP_HOLD_MS;
+    if (!nrRunning() || npLimit() <= 0) return false;
+    const stage = npStage();
+    if (stage !== 'afterExit' && stage !== 'track') return true;
+    // Limiter left on after the pits (or pressed by mistake on track): flash. Off: nothing to say.
+    return npLimiterOn() && Math.floor(nrNow() / NP_FLASH_MS) % 2 === 0;
 }
 
-function npLabel() { return nrPitEntry() ? 'PIT ENTRY' : 'PIT LANE'; }
-function npDeltaText() { const d = npDelta(); return d > 0 ? '+' + d : d < 0 ? '−' + (-d) : '0'; }
-function npLimiterText() { return npLimiterOn() ? 'ON' : 'OFF'; }
-
-function npBg() { return [NR.green, NR.yellow, NR.orange, NR.red][npState()]; }
-function npOnRed() { return npState() === 3; }
-function npFg() { return npOnRed() ? NR.white : NR.ink; }
-function npSub() { return npOnRed() ? NR.whiteSub : NR.inkSub; }
-function npDiv() { return npOnRed() ? NR.whiteDiv : NR.inkDiv; }
-function npTrack() { return npOnRed() ? NR.whiteTrack : NR.inkTrack; }
-function npFill() { return npOnRed() ? NR.whiteFill : NR.inkFill; }
-
-// Speed bar from limit - 20 to limit + 60; the limit tick sits at 25%.
-function npFillW(full) {
-    const f = (npSpeed() - npLimit() + NP_RANGE[0]) / (NP_RANGE[0] + NP_RANGE[1]);
-    return Math.max(1, Math.round(full * Math.min(Math.max(f, 0), 1)));
+function npLabel() {
+    const stage = npStage();
+    if (stage === 'stall') return 'BOX';
+    if (stage === 'afterExit') return 'EXIT';
+    if (stage === 'track') return '';
+    const name = { entry: 'ENTRY', box: 'BOX', exit: 'EXIT' }[stage];
+    const d = npDist(stage);
+    return isFinite(d) && d >= 0 ? name + ' ' + Math.round(d) + ' m' : name;
 }
+
+function npSpeedText() { return String(Math.round(npSpeed())); }
+function npTargetText() { return '/ ' + Math.round(npLimit()); }
+// The target sits after the speed digits (speed is monospaced, charW px per digit).
+function npTargetLeft(base, charW) { return base + npSpeedText().length * charW; }
+
+// 0 = at or under the limit, 1 = over, 2 = more than 5 over.
+function npSpeedState() { const d = npDelta(); return d > 5 ? 2 : d > 0 ? 1 : 0; }
+function npBg() { return [NP.blue, NR.orange, NR.red][npSpeedState()]; }
+// Tone on tone: a darker shade of the box colour, used for the bar and the limiter word when it's off.
+function npTone() { return [NP.toneBlue, NP.toneOrange, NP.toneRed][npSpeedState()]; }
+function npPillBg() { return npLimiterOn() ? (npDriver() ? NP.you : NP.auto) : NR.clear; }
+function npPillText() { return npLimiterOn() ? NR.ink : npTone(); }
+
+// Bar: 0 at the start of the stage, 1 on arrival. Remembers the distance when the stage began.
+function npBarVisible() { return npDist(npStage()) >= 0; }
+function npBarFrac(root) {
+    const stage = npStage();
+    const d = npDist(stage);
+    if (!(d >= 0)) { root.bs = ''; return 0; }
+    if (root.bs !== stage || d > root.b0) { root.bs = stage; root.b0 = Math.max(d, 1); }
+    return Math.min(Math.max(1 - d / root.b0, 0), 1);
+}
+// Each half grows from its own end towards the middle; full = half the track.
+function npBarW(root, track) { return Math.max(1, Math.round(track / 2 * npBarFrac(root))); }
+function npBarRightLeft(root, left, track) { return left + track - npBarW(root, track); }

@@ -14,7 +14,7 @@ WHITE = "#FFFFFFFF"
 TAB_BG = "#D115181C"
 
 H = 58
-PIT_W = 200
+PIT_W = 200  # popup position only; the pit guide has its own px layout below
 GAP = 6
 POP_X = PIT_W + GAP
 POP_W = 280
@@ -93,21 +93,45 @@ def layer(name, children, visible=None):
     return item
 
 
+# Pit guide: 250x76 px, right edge GAP before the pop-up, centred in the frame. Laid out in px (not design units).
+GUIDE_W, GUIDE_H = 250, 76
+GL = OX + p(POP_X) - p(GAP) - GUIDE_W
+GT = (FRAME_H - GUIDE_H) // 2
+BAR_W = GUIDE_W - 16
+BAR_Y, BAR_H = 54, 14
+SPEED_PX = 42
+CHAR_W = round(SPEED_PX * SC / SC * 0.6, 1)  # text() scales size by SC, so this is the px digit width
+
+
+def at(item, x, y, w, h):
+    item.update({"Left": float(GL + x), "Top": float(GT + y), "Width": float(w), "Height": float(h)})
+    return item
+
+
 def pit_speed():
-    tick_x = 8 + round(184 * 0.25)
+    f = 1 / SC  # text() and rect() radius multiply by SC
+    tone = {"BackgroundColor": "npTone()"}
     return layer("Pit Speed", [
-        rect("Pit_Bg", 0, 0, PIT_W, H, "#D9FFE04C", r=8, bind={"BackgroundColor": "npBg()"}),
-        text("Pit_Label", 14, 9, 96, 16, "PIT ENTRY", LABEL, bind={"Text": "npLabel()", "TextColor": "npSub()"}),
-        text("Pit_Delta", 14, 23, 96, 28, "+14", BIG, weight="Bold", mono=True,
-             bind={"Text": "npDeltaText()", "TextColor": "npFg()"}),
-        rect("Pit_Div", 112, 12, 2, 32, "#4015181C", bind={"BackgroundColor": "npDiv()"}, px_w=2),
-        text("Pit_LimLabel", 114, 9, 86, 16, "LIMITER", LABEL, align=1, bind={"TextColor": "npSub()"}),
-        text("Pit_Lim", 114, 23, 86, 28, "OFF", BIG, align=1, weight="Bold",
-             bind={"Text": "npLimiterText()", "TextColor": "npFg()"}),
-        rect("Pit_Track", 8, 50, 184, 3, "#2E15181C", r=2, bind={"BackgroundColor": "npTrack()"}),
-        rect("Pit_Fill", 8, 50, 60, 3, "#8C15181C", r=2, bind={"BackgroundColor": "npFill()", "Width": "npFillW(%d)" % span(8, 184)}),
-        rect("Pit_TickEdge", tick_x - 2, 45, 4, 13, "#8015181C", r=1, px_w=4),
-        rect("Pit_Tick", tick_x - 1, 46, 2, 11, WHITE, r=1, px_w=2),
+        at(rect("Pit_Bg", 0, 0, 1, 1, "#D95FB0FF", r=8 * f, bind={"BackgroundColor": "npBg()"}), 0, 0, GUIDE_W, GUIDE_H),
+        at(text("Pit_Speed", 0, 0, 1, 1, "58", SPEED_PX * f, weight="Bold", mono=True, bind={"Text": "npSpeedText()"}),
+           12, 2, 120, 50),
+        at(text("Pit_Target", 0, 0, 1, 1, "/ 60", 20 * f, weight="Bold",
+                bind={"Text": "npTargetText()", "Left": "npTargetLeft(%d, %s)" % (GL + 12, CHAR_W)}),
+           12 + 2 * CHAR_W, 8, 64, 26),
+        at(text("Pit_Label", 0, 0, 1, 1, "ENTRY 120 m", 17 * f, align=2, weight="Bold", bind={"Text": "npLabel()"}),
+           96, 5, 146, 22),
+        at(rect("Pit_Pill", 0, 0, 1, 1, "#FF4FE08F", r=4 * f, bind={"BackgroundColor": "npPillBg()"}),
+           GUIDE_W - 8 - 80, 28, 80, 21),
+        at(text("Pit_Limiter", 0, 0, 1, 1, "LIMITER", 14 * f, align=1, weight="Bold", bind={"TextColor": "npPillText()"}),
+           GUIDE_W - 8 - 80, 28, 80, 21),
+        layer("Pit_Bar", [
+            at(rect("Pit_Track", 0, 0, 1, 1, "#1A000000", r=4 * f), 8, BAR_Y, BAR_W, BAR_H),
+            at(rect("Pit_FillL", 0, 0, 1, 1, "#FF2E6FB5", r=4 * f,
+                    bind={**tone, "Width": "npBarW(root, %d)" % BAR_W}), 8, BAR_Y, BAR_W // 2, BAR_H),
+            at(rect("Pit_FillR", 0, 0, 1, 1, "#FF2E6FB5", r=4 * f,
+                    bind={**tone, "Width": "npBarW(root, %d)" % BAR_W,
+                          "Left": "npBarRightLeft(root, %d, %d)" % (GL + 8, BAR_W)}), 8 + BAR_W // 2, BAR_Y, BAR_W // 2, BAR_H),
+        ], visible="npBarVisible()"),
     ], visible="npVisible(root)")
 
 
