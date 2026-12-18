@@ -207,6 +207,11 @@ def chip(name, x, y, cells, bg_expr=None, outline_expr=None):
         tag = name + "_" + c["label"].replace(" ", "")
         if i:
             items.append(divider(tag + "_Div", cx, y))
+        if "fill_expr" in c:
+            # Cell fill, full height, exactly between the dividers (they're 2px, centred on the cell edges).
+            fx0, fx1 = s(cx) + DIV_PX // 2, s(cx + c["w"]) - DIV_PX // 2
+            items.append(dict(rect(tag + "_Fill", cx, y, c["w"], CHIP_H, CLEAR, bind={"BackgroundColor": js(c["fill_expr"])}),
+                              Left=float(fx0), Width=float(fx1 - fx0)))
         if "label_pill" in c:
             # When the expression is true the label swaps to label_on ("Auto") on a pill, in ink.
             pw = 52
@@ -217,7 +222,8 @@ def chip(name, x, y, cells, bg_expr=None, outline_expr=None):
                                     bind={"Text": js("%s ? '%s' : '%s'" % (on, c["label_on"], c["label"])),
                                           "TextColor": js("%s ? '%s' : '%s'" % (on, C_DARK, C_BLOCK_LABEL))}))
         else:
-            items.append(label_item(tag, cx, y, c["w"], c["label"]))
+            lb = c.get("label_bind")
+            items.append(label_item(tag, cx, y, c["w"], c["label"], bind={k: js(v) for k, v in lb.items()} if lb else None))
         if "value" in c:
             items.append(value_item(tag, cx, y, c["w"], c.get("sample", "--"), c["value"],
                                     c.get("color", C_TEXT), c.get("color_expr"), c.get("mono", True)))
@@ -350,10 +356,23 @@ def usage_items(cx):
     y = BOTTOM_Y
     return [
         text("Usage_Value", cx, y + VALUE_Y, 52, VALUE_H, "57", VALUE_SIZE, C_TEXT, align=2, weight="SemiBold", mono=True,
-             bind={"Text": js("nfRubber()")}),
+             bind={"Text": js("nfUsageText()"), "TextColor": js("nfUsageColor()")}),
         text("Usage_Pct", cx + 53, y + VALUE_Y + 6, 20, 22, "%", 15, C_TEXT, align=0, weight="SemiBold",
-             bind={"Visible": js("nfRubberSignVisible()")}),
+             bind={"Visible": js("nfUsagePctVisible()"), "TextColor": js("nfUsageColor()")}),
     ]
+
+
+PIP_W, PIP_H, PIP_GAP = 7, 9, 3
+
+
+def wet_pips(cx, w=110):
+    y = BOTTOM_Y
+    total = 6 * PIP_W + 5 * PIP_GAP
+    x0 = s(cx) + (s(cx + w) - s(cx) - total) // 2
+    top = s(y) + 24
+    return [rect("Wet_Pip%d" % k, x0 + k * (PIP_W + PIP_GAP), top, PIP_W, PIP_H, "#388FA4BF", r=2, raw=True,
+                 bind={"BackgroundColor": js("nfWetPipColor(%d)" % k), "Visible": js("nfWetPips()")})
+            for k in range(6)]
 
 
 def bottom_bar():
@@ -361,8 +380,11 @@ def bottom_bar():
     cond = chip("Conditions", 0, y, [
         {"label": "Track", "w": 76, "value": "nfTemp('DataCorePlugin.GameData.RoadTemperature')", "sample": "34\u00b0"},
         {"label": "Air", "w": 70, "value": "nfTemp('DataCorePlugin.GameData.AirTemperature')", "sample": "22\u00b0"},
-        {"label": "Usage", "w": 86, "extra_items": usage_items},
-        {"label": "Wet", "w": 110, "value": "nfWet()", "sample": "Dry", "mono": False},
+        {"label": "Usage", "w": 86, "extra_items": usage_items,
+         "label_bind": {"Text": "nfUsageLabel()", "TextColor": "nfUsageLabelColor()"}},
+        {"label": "Wet", "w": 110, "value": "nfWet()", "sample": "Dry", "mono": False, "color_expr": "nfWetValueColor()",
+         "fill_expr": "nfWetFill()", "label_bind": {"Text": "nfWetLabel()", "TextColor": "nfWetLabelColor()"},
+         "extra_items": wet_pips},
         {"label": "Wind", "w": 84, "extra_items": wind_items},
     ])
     laps2_x = W - block_w(LAPS2_CELLS)

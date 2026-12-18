@@ -13,7 +13,6 @@ const NF = {
 const NF_ROWS = 25;
 const NF_LIC = { A: '2F9BFF', B: '3DDC84', C: 'F5D547', D: 'FF9F1C', R: 'FF5A4E', P: 'B066FF' };
 const NF_STD_FIELD = { InPit: 'InPitLane', GapToPlayer: 'DeltaToPlayer' };
-const NF_WET = ['--', 'Dry', 'Mostly dry', 'Very light', 'Light', 'Moderate', 'Very wet', 'Extreme'];
 const NF_TEL = 'DataCorePlugin.GameRawData.Telemetry.';
 const NF_MINUS = '−';  // true minus: same width and height as '+' in Chakra Petch (a hyphen is narrower)
 // Pixel sizes come from NiftyfishLayout.js, which the layout script writes alongside the dashboard.
@@ -596,10 +595,37 @@ function nfRubberPct() { return Number(isnull($prop('benofficial2.Session.TrackR
 function nfRubber() { const r = nfRubberPct(); return r < 0 ? '--' : String(Math.round(r * 100)); }
 function nfRubberSignVisible() { return nfRubberPct() >= 0; }
 
+// ---------- rain ----------
+// iRacing track wetness: 0 unknown, 1 dry, 2 mostly dry ... 7 extremely wet. From 2 up it shows as 1-6 pips.
+// While it's wet (or raining) the Usage slot shows rain intensity instead: rubber % means nothing in the rain.
+// Declared wet (race control, wet tyres allowed) fills the Wet cell blue.
+const NF_WET_INK = '#B815181C', NF_PIP_OFF = '#388FA4BF', NF_PIP_OFF_INK = '#4015181C', NF_DECLARED = '#D94DB2FF';
+
+function nfWetLevel() { return Number(isnull(nfTel('TrackWetness'), 0)); }
+function nfPrecip() { return Number(isnull(nfTel('Precipitation'), 0)); }
+function nfRainMode() { return nfWetLevel() >= 2 || nfPrecip() > 0; }
+function nfDeclaredWet() { return nfBool(NF_TEL + 'WeatherDeclaredWet'); }
+
+function nfUsageLabel() { return nfRainMode() ? 'Rain' : 'Usage'; }
+function nfUsageLabelColor() { return nfRainMode() ? NF.blue : NF.blockLabel; }
+function nfUsageText() { return nfRainMode() ? String(Math.round(nfPrecip() * 100)) : nfRubber(); }
+function nfUsageColor() { return nfRainMode() ? NF.blue : NF.text; }
+function nfUsagePctVisible() { return nfRainMode() || nfRubberSignVisible(); }
+
 function nfWet() {
-    const w = Number(isnull(nfTel('TrackWetness'), 0));
-    return NF_WET[w] || '--';
+    const w = nfWetLevel();
+    return w >= 2 ? '' : w === 1 ? 'Dry' : '--';   // wetter than dry: the pips show it
 }
+function nfWetPips() { return nfWetLevel() >= 2; }
+function nfWetPipColor(k) {
+    const on = k < nfWetLevel() - 1;
+    if (nfDeclaredWet()) return on ? NF.dark : NF_PIP_OFF_INK;
+    return on ? NF.blue : NF_PIP_OFF;
+}
+function nfWetLabel() { return nfDeclaredWet() ? 'Declared' : 'Wet'; }
+function nfWetLabelColor() { return nfDeclaredWet() ? NF_WET_INK : NF.blockLabel; }
+function nfWetValueColor() { return nfDeclaredWet() ? NF.dark : NF.text; }
+function nfWetFill() { return nfDeclaredWet() ? NF_DECLARED : NF.clear; }
 
 function nfWindSpeed() {
     const v = Number(nfTel('WindVel'));
