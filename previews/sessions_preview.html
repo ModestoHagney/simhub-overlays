@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Relative by session</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap">
+<style>
+body { margin:0; background:#1c2128; color:#E6E8EB; font-family:"Segoe UI",sans-serif; }
+.bar { position:sticky; top:0; z-index:2; background:#1c2128; padding:12px 16px; border-bottom:1px solid #2a313a; display:flex; flex-direction:column; gap:8px; }
+.line { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.line .k { width:110px; font-size:13px; color:#9aa3ad; }
+.bar button { background:#262d36; color:#E6E8EB; border:1px solid #3a4450; border-radius:6px; padding:6px 10px; font-size:14px; cursor:pointer; }
+.bar button.on { border-color:#E6E8EB; background:#333b46; }
+.note { font-size:13px; color:#9aa3ad; max-width:900px; }
+.stage { padding:28px 24px; overflow-x:auto; background:#3A4450; display:flex; gap:28px; align-items:flex-end; min-height:640px; box-sizing:border-box; }
+.dash { --panel:rgba(15,19,24,0.85); --me:rgba(40,56,74,0.94); --line:#2a313a; --label:#7c8591;
+  --text:#E6E8EB; --sub:#D5D9DE; --pos:#9aa3ad; --or:#FF8C00; --am:#F5B83D;
+  width:942px; font-family:"Chakra Petch",sans-serif; font-variant-numeric:tabular-nums; color:var(--text); }
+.blocks { display:flex; gap:8px; align-items:stretch; }
+.blk { background:var(--panel); border-radius:10px; padding:6px 4px; display:flex; }
+.cell { padding:0 10px; text-align:center; white-space:nowrap; box-sizing:border-box; position:relative; }
+.cell + .cell { border-left:1px solid var(--line); }
+.cell .l { font-size:15px; color:var(--label); line-height:1.35; }
+.cell .v { font-size:25px; font-weight:600; line-height:1.3; }
+.corner { flex:1; display:flex; align-items:center; justify-content:center; }
+.corner span { color:var(--sub); font-weight:500; letter-spacing:.12em; text-transform:uppercase; font-size:24px; }
+.mid { background:var(--panel); border-radius:12px; padding:12px 0; margin:8px 0; height:366px; box-sizing:border-box; overflow:hidden; display:flex; flex-direction:column; }
+.mid .title { font-size:15px; color:var(--label); margin:0 20px 4px; display:flex; }
+.row { position:relative; display:grid; grid-template-columns:20px 40px 58px minmax(0,1fr) 44px 30px 76px 58px 52px 20px 100px 64px; align-items:center; gap:7px; height:40px; margin:0 6px; padding:0 12px 0 8px; border-radius:7px; font-size:21px; }
+.row.me { background:var(--me); }
+.tab { position:absolute; left:-6px; top:50%; transform:translateY(-50%); width:34px; height:34px; border-radius:0 6px 6px 0; font-weight:600; display:flex; align-items:center; justify-content:center; color:#15181c; }
+.r { text-align:right; } .c { text-align:center; } .sm { font-size:17px; } .xs { font-size:15px; font-weight:700; }
+.lic { font-size:17px; font-weight:600; text-align:center; border-radius:6px; padding:3px 0; }
+.name { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.div { height:1px; background:var(--line); margin:6px 14px; }
+/* lap list (test drive) */
+.lrow { display:grid; grid-template-columns:44px 110px 1fr 100px 60px; align-items:center; gap:14px; height:40px; margin:0 6px; padding:0 14px; border-radius:7px; font-size:21px; }
+.lrow.best { background:var(--me); }
+.chips { display:flex; gap:3px; justify-content:center; } .chips.many { gap:2px; } .chips.many span { width:auto; flex:1; height:20px; border-radius:3px; } .chips span { width:72px; text-align:center; border-radius:5px; font-size:16px; font-weight:600; color:#15181c; line-height:26px; }
+.mid.td5 { height:286px; } .mid.inbar { height:auto; }
+.phead { display:flex; align-items:center; height:44px; margin:-6px 10px 4px; border-bottom:1px solid var(--line); }
+.phead .cell { padding:0 14px; display:flex; align-items:baseline; gap:8px; } .phead .cell + .cell { border-left:1px solid var(--line); }
+.phead .cell .l { font-size:15px; } .phead .cell .v { font-size:22px; }
+.phead .corner span { font-size:20px; }
+.lrow .secs { display:flex; gap:3px; } .lrow .secs span { flex:1; height:8px; border-radius:3px; }
+.head { font-size:15px !important; color:var(--label); height:24px; }
+/* quali board */
+.qrow { display:grid; grid-template-columns:58px 1fr 100px 64px; align-items:center; gap:7px; height:40px; margin:0 6px; padding:0 12px 0 8px; border-radius:7px; font-size:21px; }
+.qrow.me { background:var(--me); }
+.bottom { align-items:flex-end; margin-top:-5px; }
+.blk.lap { flex-direction:column; }
+.secbar { display:flex; gap:3px; margin:2px 10px 4px; } .secbar span { flex:1; height:8px; border-radius:3px; }
+/* settings row (new style, design units) */
+.set { display:inline-flex; background:var(--panel); border-radius:10px; padding:0 4px; height:58px; overflow:hidden; }
+.sc { position:relative; width:86px; height:58px; text-align:center; }
+.sc + .sc::before { content:''; position:absolute; left:-1px; top:11px; bottom:11px; width:3px; background:var(--line); }
+.sc .l { display:block; margin-top:4px; font-size:17px; font-weight:500; color:#8A939E; }
+.sc .v { display:block; font-size:25px; font-weight:600; }
+.sc.sel { background:var(--me); margin:0 1px; } .sc.sel .l { color:var(--text); }
+.sc.sel::before, .sc.sel + .sc::before { display:none; }
+.bl, .br { position:absolute; top:10px; bottom:10px; width:4px; border-radius:2px; background:var(--or); } .bl { left:5px; } .br { right:5px; }
+.fill { background:rgba(255,140,0,0.85); padding:0 18px; width:auto !important; } .fill .l { color:rgba(21,24,28,0.72); } .fill .v { color:#15181c; }
+.fill + .sc::before { display:none; }
+/* fuel overlay stand-in */
+.fuel { width:511px; font-family:"Chakra Petch",sans-serif; font-variant-numeric:tabular-nums; color:#E6E8EB; --panel:rgba(15,19,24,0.85); --line:#2a313a; --label:#7c8591; --me:rgba(40,56,74,0.94); --or:#FF8C00; --text:#E6E8EB; }
+.fb { display:flex; flex-direction:column; padding:6px 4px 4px; }
+.comb { margin-top:8px; align-items:flex-end; padding:6px 4px 6px; } .comb.inner { display:flex; margin:4px 4px -6px; padding:0; }
+.comb.inner > .cell { flex:1 1 auto; } .comb.inner > .cell + .cell { border-left:1px solid var(--line); } .comb.inner .lapc .cell { flex:1; } .comb .gapf { flex:1; } .comb .gapf + .cell { border-left:1px solid var(--line); }
+.dv-space .comb.inner > .cell.lap1 { margin-left:14px; }
+.dv-double .comb.inner > .cell.lap1 { border-left:3px double #4a5462; }
+.dv-bold .comb.inner > .cell.lap1 { border-left:3px solid #4a5462; }
+.dv-tall .comb.inner > .cell.lap1 { border-left:0; } .dv-tall .comb.inner > .cell.lap1::before { content:''; position:absolute; left:-1px; top:-12px; bottom:0; width:1px; background:#4a5462; }
+.pips { display:flex; gap:3px; justify-content:center; align-items:center; height:32.5px; } .pips span { width:12px; height:16px; border-radius:3px; }
+.wetd { background:rgba(77,178,255,0.85); } .wetd .l { color:rgba(21,24,28,0.72) !important; }
+.optl { font-size:12px; font-weight:600; line-height:1; color:#B57CFF; margin-bottom:2px; }
+.comb .lapc { padding:0; display:flex; flex-direction:column; } .comb.inner > .cell + .cell.lapc { border-left:0; } .comb .lapc .cell:first-child { border-left:1px solid var(--line); }
+.fcomb { padding:4px; flex-direction:column; } .fset { height:116px; display:flex; flex-direction:column; align-items:center; } .fset .set { align-self:center; } .fset.one-centred { justify-content:center; } .fset.one-shrink { height:auto; } .set.flat { background:none; display:flex; justify-content:center; } .hdiv { height:1px; background:var(--line); margin:2px 14px; } .vdiv { width:1px; background:var(--line); margin:14px 4px; }
+.fcomb .tyres { display:flex; padding:8px 6px; width:103px; }
+.frow { display:flex; } .fc { flex:1; text-align:center; position:relative; } .fc + .fc::before { content:''; position:absolute; left:0; top:8px; bottom:8px; width:1px; background:var(--line); }
+.fc .l { font-size:15px; color:var(--label); line-height:1.35; } .fc .v { font-size:25px; font-weight:600; line-height:1.3; }
+.tank { position:relative; height:8px; margin:6px 50px 2px 14px; background:#2a313a; border-radius:4px; } .tank span { position:absolute; left:0; top:0; bottom:0; background:#29C5D6; border-radius:4px; }
+.tank em { position:absolute; right:-40px; top:-7px; font-style:normal; font-size:13px; color:var(--label); }
+.fcap { text-align:center; font-size:13px; color:var(--label); margin-top:-2px; }
+.tyres { flex-direction:column; align-items:center; width:103px; box-sizing:border-box; padding:8px 6px; } .tyres .l { font-size:15px; color:var(--label); }
+.tg { display:grid; grid-template-columns:38px 38px; gap:6px; margin:6px 0; } .tg span { background:rgba(56,143,164,0.25); border-radius:6px; text-align:center; font-size:19px; font-weight:600; line-height:44px; }
+.fuel .set { align-self:flex-start; } .fuel .fset .set { align-self:center; }
+.fuel .sc { width:83px; }
+.outline { outline:2px dashed rgba(255,255,255,0.35); outline-offset:4px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="line"><span class="k">Session</span><span id="ss" style="display:contents"></span></div>
+  <div class="line"><span class="k">Top bar</span><span id="tdb" style="display:contents"></span></div>
+  <div class="line"><span class="k">Bottom + fuel</span><span id="comb" style="display:contents"></span></div>
+  <div class="line"><span class="k">Test drive</span><span id="tdn" style="display:contents"></span></div>
+  <div class="line"><span class="k">Test drive rows</span><span id="tdo" style="display:contents"></span></div>
+  <div class="line"><span class="k">Sectors</span><span id="ns" style="display:contents"></span></div>
+  <div class="line"><span class="k">Divider</span><span id="dv" style="display:contents"></span></div>
+  <div class="line"><span class="k">Wet</span><span id="wt" style="display:contents"></span></div>
+  <div class="line"><span class="k">Optimal (race practice)</span><span id="opt" style="display:contents"></span></div>
+  <div class="line"><span class="k">One-row cars</span><span id="one" style="display:contents"></span></div>
+  <div class="line"><span class="k">Car</span><span id="car" style="display:contents"></span></div>
+</div>
+<div class="stage" id="stage"></div>
+<script>
+const G='#3DDC84', RD='#FF6B5E', BL='#4DB2FF', PU='#C77DFF', YE='#FFE04C', LC={A:'#2F9BFF',B:'#3DDC84',C:'#F5D547',D:'#FF9F1C',R:'#FF5A4E'};
+let S='Test drive', SL='In the fuel overlay', CAR='GTP', TDN='5 laps', TDB='Top bar in the panel', COMB=true, NS=3, TDO='Current top, best bottom', DV='Tall', WT='Dry', OPT='4: on your row', ONE='Shrink';
+const NOTES = {
+  'Test drive': 'Solo: no relative, so the middle shows your recent laps with a block per sector (purple = best of the session, green = your best, yellow = slower). Incidents count this lap and total. Laps block adds Optimal (best sectors added up).',
+  'Race practice': 'Relative as now. Laps block: Best, Optimal, Current, Delta.',
+  'Lone quali': 'No one else on track, so the middle shows your laps against the class leader and the drivers either side of your time.',
+  'Open quali': 'Others on track, so the relative stays. Laps block: Class best, Best, Current, Delta.',
+  'Race': 'Relative as now. Laps block swaps Class best for Last lap.'
+};
+const SECS3 = [[PU,G,YE],[G,YE,YE],[YE,G,G],[G,PU,G],[YE,YE,G],[G,G,PU],[YE,G,YE]];
+const CARS = { 'GTP':[['TC','3'],['TC2','5'],['ABS','2'],['BB','48.3'],['Misc','0'],['ARB F','1'],['ARB R','15']], 'GT3':[['TC','6'],['ABS','4'],['BB','52.1']], 'Big car (10)':[['TC','4'],['ABS','3'],['BB','56.0'],['Misc','2'],['Map','5'],['Mix','2'],['Deploy','5'],['Regen','7'],['Diff E','6'],['Diff X','8']] };
+const ROWS = [
+  { p:1, c:'#F5B83D', n:'7', nm:'Marco Rossi', lic:'A', sr:'4.1', ir:'6.8k', irc:'+41', ty:'S', ll:'1:41.88', lc:PU, gap:'-14.2' }, 'div',
+  { p:3, c:'#F5B83D', n:'22', nm:'Jake Carter', lic:'A', sr:'3.1', ir:'3.4k', irc:'+18', ty:'S', ll:'1:42.40', gap:'2.8', gc:RD },
+  { p:4, c:'#F5B83D', n:'51', nm:'Lucas Moreau', lic:'B', sr:'2.8', ir:'2.9k', irc:'+6', ty:'S', ll:'1:42.95', lc:G, gap:'1.4', gc:G },
+  { p:2, c:'#5DA9E9', n:'114', nm:'Kenji Tanaka', lic:'C', sr:'2.1', ir:'1.6k', irc:'-4', ty:'S', ll:'1:48.10', gap:'0.6' },
+  { me:1, p:5, c:'#F5B83D', n:'27', nm:'You', lic:'A', sr:'2.9', ir:'2.6k', irc:'+12', ty:'S', ll:'1:42.61', lc:G, gap:'' },
+  { p:6, c:'#F5B83D', n:'3', nm:'Sam Whitfield', lic:'B', sr:'3.4', ir:'2.2k', irc:'-9', ty:'S', ll:'1:43.02', gap:'0.9', gc:RD },
+  { p:9, c:'#5DA9E9', n:'88', nm:'Ana Costa', lic:'D', sr:'1.7', ir:'1.1k', irc:'-15', ty:'S', ll:'1:49.30', gap:'2.3' },
+  { p:7, c:'#F5B83D', n:'64', nm:'Tom Becker', lic:'R', sr:'2.4', ir:'1.9k', irc:'+3', ty:'S', ll:'1:43.55', gap:'4.1', gc:G }
+];
+const CW = { 'Class best':124, Optimal:124, SoF:80, Left:100, Lap:120, Pos:120, Inc:80, 'Inc lap':90, Laps:90, Time:110, Track:76, Air:70, Usage:86, Wet:96, Wind:84,
+  'Class best':124, Best:124, Optimal:124, Last:124, Current:124, Delta:96 };
+const WX = () => ({ Space:14, Double:0, Bold:0, Tall:0 })[DV];
+const split = l => l.length <= 6 ? [l] : [l.slice(0, Math.ceil(l.length / 2)), l.slice(Math.ceil(l.length / 2))];
+const cell = c => '<div class="cell' + (c[0] === 'Wet' && WT === 'Declared' ? ' wetd' : '') + '" style="width:' + (c[0] === 'Wet' ? 110 - WX() : (CW[c[0]] || 100)) + 'px">' + (c[3] ? '<div class="optl">' + c[3] + '</div>' : '') + '<div class="l">' + (c[0] === 'Wet' && WT === 'Declared' ? 'Declared' : c[0]) + '</div>' + (c[0] === 'Wet' && WT !== 'Dry' ? wetPips() : '<div class="v" style="color:' + (c[2] || 'var(--text)') + '">' + c[1] + '</div>') + '</div>';
+const wetPips = () => '<div class="pips">' + [0,1,2,3,4,5].map(k => '<span style="background:' + (k < 3 ? (WT === 'Declared' ? '#15181c' : '#4DB2FF') : (WT === 'Declared' ? 'rgba(21,24,28,0.25)' : 'rgba(143,164,191,0.22)')) + '"></span>').join('') + '</div>';
+const cellOld = c => '<div class="cell" style="width:' + (CW[c[0]] || 100) + 'px"><div class="l">' + c[0] + '</div><div class="v" style="color:' + (c[2] || 'var(--text)') + '">' + c[1] + '</div></div>';
+const blk = cells => '<div class="blk">' + cells.map(cell).join('') + '</div>';
+
+function relRow(r) {
+  if (r === 'div') return '<div class="div"></div>';
+  return '<div class="row' + (r.me ? ' me' : '') + '"><div class="tab" style="background:' + r.c + '">' + r.p + '</div><div></div><div></div>' +
+    '<div style="color:var(--label)">#' + r.n + '</div><div class="name" style="color:' + (r.me ? '#fff' : 'var(--sub)') + '">' + r.nm + '</div><div></div><div></div>' +
+    '<div class="lic" style="color:' + LC[r.lic] + ';background:' + LC[r.lic] + '33">' + r.lic + ' ' + r.sr + '</div>' +
+    '<div class="r sm" style="color:#C4CAD1">' + r.ir + '</div><div class="sm" style="color:' + ((r.irc || ' ')[0] === '+' ? G : RD) + '">' + r.irc + '</div>' +
+    '<div class="sm c" style="font-weight:600;color:' + RD + '">' + r.ty + '</div>' +
+    '<div class="r" style="color:' + (r.lc || 'var(--pos)') + '">' + r.ll + '</div><div class="r" style="font-weight:600;color:' + (r.gc || 'var(--text)') + '">' + r.gap + '</div></div>';
+}
+function lapList(n) {
+  const laps = [['18','1:42.61','+0.30'],['16','1:43.05','+0.74'],['15','1:42.88','+0.57'],['14','1:43.40','+1.09'],['13','1:42.47','+0.16'],['12','1:44.02','+1.71'],['11','1:43.31','+1.00']];
+  const ST = [['31.84','38.92','31.85'],['32.20','38.95','31.90'],['31.98','38.40','32.50'],['32.31','39.02','32.07'],['31.90','38.76','31.81'],['32.44','39.10','32.48'],['32.10','39.05','32.16']];
+  const SC = [[PU,G,YE],[YE,G,G],[G,PU,G],[YE,YE,G],[G,G,PU],[YE,G,YE],[YE,YE,YE]];
+  const row = (l, st, sc, best, inc) => '<div class="lrow' + (best ? ' best' : '') + '"><div style="color:var(--label)">' + l[0] + '</div><div style="font-weight:600;color:' + (best ? PU : 'var(--text)') + '">' + l[1] + '</div>' +
+      '<div class="chips">' + sc.map((c, j) => '<span style="background:' + c + '">' + st[j] + '</span>').join('') + '</div>' +
+      '<div class="r" style="color:' + (best ? PU : RD) + '">' + (best ? 'Best' : l[2]) + '</div><div class="c sm" style="color:' + (inc ? YE : 'var(--label)') + '">' + (inc ? '1x' : '0') + '</div></div>';
+  if (TDO === 'Current top, best bottom') {
+    const NOWC = '#8fa4bf8c', TODO = 'rgba(58,66,77,0.6)';
+    const many = NS > 3;
+    const pal = [PU, G, YE, G, YE, YE, G, PU, YE, G, G, YE];
+    const cols = k => many ? Array.from({ length: NS }, (_, j) => pal[(j * 7 + k * 5) % pal.length]) : SC[k];
+    const txt = k => many ? Array.from({ length: NS }, () => '') : ST[k];
+    const fix = h => many ? h.replace('class="chips"', 'class="chips many"') : h;
+    const doneN = many ? 13 : 1;
+    const curC = Array.from({ length: many ? NS : 3 }, (_, j) => j < doneN ? (many ? pal[j % pal.length] : G) : j === doneN ? NOWC : TODO);
+    const curT = many ? curC.map(() => '') : ['31.90', '', ''];
+    const cur = fix('<div class="lrow"><div style="color:var(--label)">19</div><div style="font-weight:600;color:#8FA4BF">1:02.40</div>' +
+      '<div class="chips">' + curC.map((c, j) => '<span style="background:' + c + '">' + curT[j] + '</span>').join('') + '</div>' +
+      '<div class="r" style="color:' + G + '">−0.23</div><div class="c sm" style="color:var(--label)">0</div></div>');
+    return cur + '<div class="div" style="margin:3px 14px"></div>' + laps.slice(0, n - 2).map((l, i) => fix(row(l, txt(i), cols(i), false, i === 1))).join('') +
+      '<div class="div" style="margin:3px 14px 2px"></div>' + fix(row(['17','1:42.31',''], many ? txt(0) : ['31.95','38.71','31.65'], many ? cols(6) : [G,YE,YE], true, false));
+  }
+  if (NS > 3) {
+    const pal = [PU, G, YE, G, YE, YE, G, PU, YE, G, G, YE];
+    const many = k => Array.from({ length: NS }, (_, j) => pal[(j * 7 + k * 5) % pal.length]);
+    const tx = () => Array.from({ length: NS }, () => '');
+    return row(['17','1:42.31',''], tx(), many(0), true, false).replace('class="chips"', 'class="chips many"') + '<div class="div"></div>' +
+      laps.slice(0, n - 1).map((l, i) => row(l, tx(), many(i + 1), false, i === 1).replace('class="chips"', 'class="chips many"')).join('');
+  }
+  return row(['17','1:42.31',''], ['31.95','38.71','31.65'], [G,YE,YE], true, false) + '<div class="div"></div>' +
+    laps.slice(0, n - 1).map((l, i) => row(l, ST[i], SC[i], false, i === 1)).join('');
+}
+function quali() {
+  const Q = [
+    { p:1, c:'#F5B83D', n:'7', nm:'Marco Rossi', lic:'A', sr:'4.1', ir:'6.8k', irc:'', ty:'S', ll:'1:41.88', lc:PU, gap:'-0.43' }, 'div',
+    { p:3, c:'#F5B83D', n:'22', nm:'Jake Carter', lic:'A', sr:'3.1', ir:'3.4k', irc:'', ty:'S', ll:'1:42.05', gap:'-0.26' },
+    { p:4, c:'#F5B83D', n:'51', nm:'Lucas Moreau', lic:'B', sr:'2.8', ir:'2.9k', irc:'', ty:'S', ll:'1:42.20', gap:'-0.11' },
+    { me:1, p:5, c:'#F5B83D', n:'27', nm:'You', lic:'A', sr:'2.9', ir:'2.6k', irc:'', ty:'S', ll:'1:42.31', gap:'' },
+    { p:6, c:'#F5B83D', n:'3', nm:'Sam Whitfield', lic:'B', sr:'3.4', ir:'2.2k', irc:'', ty:'S', ll:'1:42.55', gap:'+0.24' },
+    { p:7, c:'#F5B83D', n:'64', nm:'Tom Becker', lic:'R', sr:'2.4', ir:'1.9k', irc:'', ty:'S', ll:'1:42.90', gap:'+0.59' }
+  ];
+  return relRow(Q[0]) + relRow(Q[1]) + '<div style="display:flex;flex-direction:column;justify-content:space-evenly;height:227px;flex:none">' + Q.slice(2).map(relRow).join('') + '</div><div class="div"></div>' +
+    '<div class="row"><div></div><div></div><div style="color:var(--label)">Last</div><div class="name" style="color:var(--sub)">Your last lap</div><div></div><div></div><div></div><div></div><div></div><div></div>' +
+    '<div class="r" style="font-weight:600">1:42.74</div><div class="r" style="color:' + RD + '">+0.43</div></div>';
+}
+function fuelBox(practice) {
+  const fc = c => '<div class="fc"><div class="l">' + c[0] + '</div><div class="v" style="color:' + (c[2] || 'var(--text)') + '">' + c[1] + '</div></div>';
+  const top = '<div class="blk fb"><div class="tank"><span style="width:40%"></span><em>120</em></div><div class="frow">' +
+    [['Fuel','48.2'],['Per lap','2.84'],['Last','2.79'],['Laps','17.0'],['Avg 5','2.82']].map(fc).join('') + '</div></div>';
+  const second = practice
+    ? '<div class="blk fb"><div class="frow">' + [['15 m','28.4'],['20 m','39.8'],['30 m','56.8'],['45 m','85.2'],['60 m','113.6']].map(fc).join('') + '</div><div class="fcap">Fuel for race length · lap 1:42.3</div></div>'
+    : '<div class="blk fb"><div class="frow">' + [['Race','25'],['Need','74.4'],['Stops','0']].map(fc).join('') + '</div><div class="fcap">25 laps</div></div>';
+  const tyres = '<div class="blk tyres"><div class="l">Tyres</div><div class="tg">' + ['81','79','88','86'].map(t => '<span>' + t + '</span>').join('') + '</div><div class="l" style="color:var(--text)">S</div></div>';
+  const body = COMB
+    ? '<div class="blk fcomb"><div style="display:flex"><div style="display:flex;flex-direction:column;width:400px">' + top.replace('blk fb', 'fb') + '<div class="hdiv"></div>' + second.replace('blk fb', 'fb') + '</div><div class="vdiv"></div>' + tyres.replace('blk tyres', 'tyres') + '</div>' +
+      '<div class="hdiv"></div><div class="fset' + (split(CARS[CAR]).length === 1 ? ' one-' + ONE.toLowerCase() : '') + '">' + split(CARS[CAR]).map(r => settingsCells(r).replace('class="set"', 'class="set flat"')).join('') + '</div></div>'
+    : '<div style="display:flex;gap:8px"><div style="display:flex;flex-direction:column;gap:8px;width:400px">' + top + second + '</div>' + tyres + '</div>';
+  return '<div class="fuel">' + body + (COMB ? '' : '<div style="margin-top:8px">' + settingsRow(true) + '</div>') + '</div>';
+}
+function settingsRow(fuel) {
+  const list = CARS[CAR];
+  if (fuel) {
+    const rows = split(list);
+    return '<div style="height:124px;display:flex;flex-direction:column;gap:8px">' + rows.map(r => settingsCells(r)).join('') + '</div>';
+  }
+  return settingsCells(list);
+}
+function settingsCells(list) {
+  return '<div class="set">' + list.map(s => {
+    const l = s[0] === 'TC', r = s[0] === 'BB';
+    return '<div class="sc' + (l || r ? ' sel' : '') + '">' + (l ? '<span class="bl"></span>' : '') + (r ? '<span class="br"></span>' : '') + '<span class="l">' + s[0] + '</span><span class="v">' + s[1] + '</span></div>';
+  }).join('') + '</div>';
+}
+function render() {
+  const solo = S === 'Test drive', lone = S === 'Lone quali', race = S === 'Race';
+  const top = solo ? [['Laps','18'],['Time','42:10']] : lone ? [['Pos','P5 / 22'],['Left','08:40']] : race ? [['SoF','2.4k'],['Left','23:14'],['Lap','12 / ~30'],['Pos','P5 / 18']] : [['SoF','2.4k'],['Left','23:14'],['Pos','P5 / 18']];
+  const inc = solo ? [['Inc lap','0'],['Inc','4']] : [['Inc','4/17']];
+  const n = TDN === '5 laps' ? 5 : 8, inBar = TDB === 'Top bar in the panel';
+  const rows = S === 'Race practice' && OPT === '4: on your row' ? ROWS.map(r => r.me ? Object.assign({}, r, { gap:'+0.35', gc:PU }) : r) : ROWS;
+  const mid = solo ? lapList(n) : lone ? quali() : rows.map(relRow).join('');
+  const laps = solo ? [['Optimal','1:41.96',PU],['Best','1:42.31']] : [['Class best','1:41.88',PU],['Best','1:42.31', null, S === 'Race practice' && OPT === '1: in the Best cell' ? 'Opt 1:41.96' : '']];
+  const secs = NS === 3 ? [PU, G, '#8fa4bf8c'] : Array.from({ length: NS }, (_, j) => j < 13 ? [PU, G, YE, G][j % 4] : j === 13 ? '#8fa4bf8c' : 'rgba(58,66,77,0.6)');
+  const head = '<div class="phead">' + top.map(c => '<div class="cell"><span class="l">' + c[0] + '</span><span class="v">' + c[1] + '</span></div>').join('') +
+    '<div class="corner"><span>Eau Rouge</span></div>' + inc.map(c => '<div class="cell"><span class="l">' + c[0] + '</span><span class="v">' + c[1] + '</span></div>').join('') + '</div>';
+  const combRow = '<div class="comb' + (COMB ? ' inner' : ' blk') + '">' + [['Track','34°'],['Air','22°'],['Usage','57%'],['Wet','Dry'],['Wind','↑ 12']].map(cell).join('') + laps.map(cell).join('').replace('class="cell"', 'class="cell lap1"') +
+      '<div class="cell lapc"><div class="secbar"' + (solo && TDO !== 'Best top' ? ' style="visibility:hidden"' : '') + '>' + secs.map(c => '<span style="background:' + c + '"></span>').join('') + '</div><div style="display:flex">' + [['Current','1:02.40'],['Delta','−0.23',G]].map(cell).join('') + '</div></div></div>';
+  let html = '<div class="dash dv-' + DV.toLowerCase() + '">' + (inBar ? '' : '<div class="blocks">' + blk(top) + '<div class="corner"><span>Eau Rouge</span></div>' + blk(inc) + '</div>') +
+    '<div class="mid' + (solo && !inBar && n === 5 ? ' td5' : '') + (inBar || COMB ? ' inbar' : '') + '"' + (inBar ? ' style="margin-top:0"' : '') + '>' + (inBar ? head : '') + mid +
+    (COMB ? '<div class="hdiv" style="margin-top:6px"></div>' + combRow : '') + '</div>' +
+    (COMB ? '' : '<div class="blocks bottom">' + blk([['Track','34°'],['Air','22°'],['Usage','57%'],['Wet','Dry'],['Wind','↑ 12']]) + '<div style="flex:1"></div>' + blk(laps) +
+    '<div class="blk lap"><div class="secbar"' + (solo && TDO !== 'Best top' ? ' style="visibility:hidden"' : '') + '>' + secs.map(c => '<span style="background:' + c + '"></span>').join('') + '</div><div style="display:flex">' + [['Current','1:02.40'],['Delta','−0.23',G]].map(cell).join('') + '</div></div></div>');
+  if (SL === 'Under the relative') html += '<div class="blocks" style="margin-top:8px"><div style="flex:1"></div>' + settingsRow() + '</div>';
+  html += '</div>';
+  html += fuelBox(solo || lone || S === 'Open quali') ;
+  document.getElementById('stage').innerHTML = html;
+  marks();
+}
+function btns(id, keys, fn) {
+  document.getElementById(id).innerHTML = keys.map(k => '<button data-k="' + k + '">' + k + '</button>').join('');
+  document.querySelectorAll('#' + id + ' button').forEach(b => b.onclick = () => { fn(b.dataset.k); render(); });
+}
+function marks() {
+  [['ss', S], ['car', CAR], ['tdn', TDN], ['one', ONE], ['dv', DV], ['wt', WT], ['opt', OPT], ['tdo', TDO], ['ns', NS === 3 ? '3 sectors' : 'Nürburgring (24)'], ['tdb', TDB], ['comb', COMB ? 'Combined' : 'Separate blocks']].forEach(([id, v]) => document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('on', b.dataset.k === v)));
+}
+btns('ss', ['Test drive', 'Race practice', 'Lone quali', 'Open quali', 'Race'], k => S = k);
+btns('car', Object.keys(CARS), k => CAR = k);
+btns('tdn', ['Best + 7 laps', '5 laps'], k => TDN = k);
+btns('tdo', ['Best top', 'Current top, best bottom'], k => TDO = k);
+btns('dv', ['Space', 'Double', 'Bold', 'Tall'], k => DV = k);
+btns('wt', ['Dry', 'Pips', 'Declared'], k => WT = k);
+btns('opt', ['None', '1: in the Best cell', '4: on your row'], k => OPT = k);
+btns('one', ['Top', 'Centred', 'Shrink'], k => ONE = k);
+btns('ns', ['3 sectors', 'Nürburgring (24)'], k => NS = k === '3 sectors' ? 3 : 24);
+btns('comb', ['Separate blocks', 'Combined'], k => COMB = k === 'Combined');
+btns('tdb', ['Top bar separate', 'Top bar in the panel'], k => TDB = k);
+render();
+</script>
+</body>
+</html>
