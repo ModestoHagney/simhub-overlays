@@ -37,8 +37,8 @@ function fuDriving() {
     return fuOn() && !fuBool('benofficial2.Session.SessionScreen') && !fuBool(FU_TEL + 'IsReplayPlaying');
 }
 function fuInRace() { return FU_SETUP || (fuDriving() && fuRaceSession()); }
-// Practice, warm-up and testing. Qualifying shows nothing on track.
-function fuInPractice() { return !FU_SETUP && fuDriving() && !fuRaceSession() && !fuBool('benofficial2.Session.Qual'); }
+// Practice, qualifying, warm-up and testing.
+function fuInPractice() { return !FU_SETUP && fuDriving() && !fuRaceSession(); }
 function fuInCar() { return fuInRace() || fuInPractice(); }
 // Out of the car in any session, until the race starts.
 function fuMenu() {

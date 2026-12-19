@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wheel modes pop-up</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root { --panel: rgb(15 19 24 / 0.85); --divider: #2A313A; --text: #E6E8EB; --text-3: #9AA3AD; --label: #8A939E; --orange: #FF8C00; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px 16px 48px; background: #1b2128; color: var(--text); font-family: 'Chakra Petch', sans-serif; }
+h1 { font-size: 20px; font-weight: 600; margin: 0 0 6px; }
+h2 { font-size: 15px; font-weight: 600; margin: 26px 0 4px; }
+p { color: var(--text-3); font-size: 14px; line-height: 1.45; max-width: 860px; margin: 0 0 8px; }
+.stage { background: linear-gradient(160deg, #56707f, #2f3a42 60%, #4a5a52); border-radius: 8px; padding: 20px; margin-top: 10px; }
+.blk { display: inline-flex; padding: 0 3px; height: 41px; border-radius: 7px; background: var(--panel); position: relative; overflow: hidden; }
+.cell { position: relative; height: 41px; padding: 0 10px; text-align: center; }
+.cell + .cell::before { content: ''; position: absolute; left: -1px; top: 8px; bottom: 8px; width: 2px; background: var(--divider); }
+.lab { display: block; margin-top: 3px; height: 14px; line-height: 14px; font-size: 11.9px; font-weight: 500; color: var(--label); white-space: nowrap; }
+.val { display: block; height: 21px; line-height: 21px; font-size: 17.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.o { color: var(--orange); }
+.fill { background: rgb(255 140 0 / 0.85); margin: 0 -3px 0 -3px; padding: 0 13px; }
+.fill .lab { color: rgb(21 24 28 / 0.72); } .fill .val { color: #15181C; }
+.fill::before, .fill + .cell::before { display: none; }
+.mode .lab { color: var(--label); } .mode .val { font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>Wheel modes pop-up</h1>
+<p>Real size, same blocks as the relative. Only shows when the car's Mode Switch list doesn't match what the car has. Example: Porsche 963 GTP, still on the default 1–8.</p>
+
+<h2>A · Just the list</h2>
+<div class="stage"><div class="blk">
+  <div class="cell"><span class="lab o">Set modes</span><span class="val o">11, 12, 13, 7</span></div>
+</div></div>
+
+<h2>B · Now vs set</h2>
+<div class="stage"><div class="blk">
+  <div class="cell"><span class="lab">Now</span><span class="val">1–8</span></div>
+  <div class="cell"><span class="lab o">Set</span><span class="val o">11, 12, 13, 7</span></div>
+</div></div>
+
+<h2>C · List plus what each mode is</h2>
+<div class="stage"><div class="blk">
+  <div class="cell fill"><span class="lab">Set modes</span><span class="val">11, 12, 13, 7</span></div>
+  <div class="cell mode"><span class="lab">11</span><span class="val">TC · TC2</span></div>
+  <div class="cell mode"><span class="lab">12</span><span class="val">BB · Mig</span></div>
+  <div class="cell mode"><span class="lab">13</span><span class="val">Target · Deploy</span></div>
+  <div class="cell mode"><span class="lab">7</span><span class="val">ARB F · ARB R</span></div>
+</div></div>
+
+<h2>C with a reason (the reason replaces "Set modes")</h2>
+<p>New car, nothing set up yet (GTP on the default 1–8):</p>
+<div class="stage"><div class="blk">
+  <div class="cell fill"><span class="lab">New car</span><span class="val">11, 12, 13, 7</span></div>
+  <div class="cell mode"><span class="lab">11</span><span class="val">TC · TC2</span></div>
+  <div class="cell mode"><span class="lab">12</span><span class="val">BB · Mig</span></div>
+  <div class="cell mode"><span class="lab">13</span><span class="val">Target · Deploy</span></div>
+  <div class="cell mode"><span class="lab">7</span><span class="val">ARB F · ARB R</span></div>
+</div></div>
+<p>Set up, but a mode is missing (GTP set to 11, 7):</p>
+<div class="stage"><div class="blk">
+  <div class="cell fill"><span class="lab">Missing 12, 13</span><span class="val">11, 12, 13, 7</span></div>
+  <div class="cell mode"><span class="lab">11</span><span class="val">TC · TC2</span></div>
+  <div class="cell mode"><span class="lab">12</span><span class="val">BB · Mig</span></div>
+  <div class="cell mode"><span class="lab">13</span><span class="val">Target · Deploy</span></div>
+  <div class="cell mode"><span class="lab">7</span><span class="val">ARB F · ARB R</span></div>
+</div></div>
+<p>A dead mode (GT3 without TC2, set to 1, 2, 10):</p>
+<div class="stage"><div class="blk">
+  <div class="cell fill"><span class="lab">Remove 10</span><span class="val">1, 2</span></div>
+  <div class="cell mode"><span class="lab">1</span><span class="val">TC · BB</span></div>
+  <div class="cell mode"><span class="lab">2</span><span class="val">Map · ABS</span></div>
+</div></div>
+<p>The car has a setting no mode covers yet (a car with TC3). Add the mode in Mode Switch, then I add it to the overlay:</p>
+<div class="stage"><div class="blk">
+  <div class="cell fill"><span class="lab">No mode for</span><span class="val">TC3</span></div>
+</div></div>
+<p>Wrong order (GT3 set to 2, 1, 10):</p>
+<div class="stage"><div class="blk">
+  <div class="cell fill"><span class="lab">Order</span><span class="val">1, 2, 10</span></div>
+  <div class="cell mode"><span class="lab">1</span><span class="val">TC · BB</span></div>
+  <div class="cell mode"><span class="lab">2</span><span class="val">Map · ABS</span></div>
+  <div class="cell mode"><span class="lab">10</span><span class="val">TC2</span></div>
+</div></div>
+</body>
+</html>

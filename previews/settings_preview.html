@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings overlay</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root { --panel: rgb(15 19 24 / 0.85); --divider: #2A313A; --text: #E6E8EB; --text-3: #9AA3AD; --label: #8A939E;
+        --orange: #FF8C00; --sel: rgb(40 56 74 / 0.94); --wheel: #8FA4BF; --amber: #FFB000; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px 16px 40px; background: #1b2128; color: var(--text); font-family: 'Chakra Petch', sans-serif; }
+h1 { font-size: 20px; font-weight: 600; margin: 0 0 6px; }
+h2 { font-size: 15px; font-weight: 600; margin: 22px 0 4px; }
+p { color: var(--text-3); font-size: 14px; line-height: 1.45; max-width: 760px; margin: 0 0 6px; }
+.stage { background: linear-gradient(160deg, #56707f, #2f3a42 60%, #4a5a52); border-radius: 8px; padding: 14px; width: 745px; }
+.ov { width: 717px; height: 41px; display: flex; justify-content: flex-end; outline: 1px dashed rgb(255 255 255 / 0.18); }
+.blk { display: inline-flex; padding: 0 3px; height: 41px; border-radius: 7px; background: var(--panel); position: relative; overflow: hidden; }
+.cell { position: relative; width: 60px; height: 41px; text-align: center; }
+.cell + .cell::before { content: ''; position: absolute; left: -1px; top: 8px; bottom: 8px; width: 2px; background: var(--divider); }
+.lab { display: block; margin-top: 3px; height: 14px; line-height: 14px; font-size: 11.9px; font-weight: 500; color: var(--label); white-space: nowrap; }
+.val { display: block; height: 21px; line-height: 21px; font-size: 17.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* selected by a thumb: lighter cell, brighter text */
+.sel { background: var(--sel); }
+.sel .lab { color: var(--text); }
+.sel { margin: 0 1px; } .sel + .cell::before, .cell + .sel::before { display: none; }
+/* which thumb: bar on that edge */
+.barL, .barR { position: absolute; top: 7px; bottom: 7px; width: 3px; border-radius: 2px; background: var(--orange); }
+.barL { left: 3px; } .barR { right: 3px; }
+/* just adjusted (as on the relative now) */
+.hot .lab, .hot .val { color: var(--amber); }
+/* status cell, only when the car's lists need fixing */
+.fill { width: auto; padding: 0 13px; margin-left: -3px; background: rgb(255 140 0 / 0.85); }
+.fill .lab { color: rgb(21 24 28 / 0.72); } .fill .val { color: #15181C; }
+.fill + .cell::before { display: none; }
+</style>
+</head>
+<body>
+<h1>Settings overlay</h1>
+<p>Real size. Dashed line = the overlay's 717 px box, same width as the relative. The block sits on the right and only grows as wide as the car needs, like the relative's row now.</p>
+
+<h2>A · Left thumb on TC, right thumb on BB</h2>
+<div class="stage"><div class="ov"><div class="blk">
+  <div class="cell sel"><span class="barL"></span><span class="lab">TC</span><span class="val">6</span></div>
+  <div class="cell sel"><span class="barR"></span><span class="lab">BB</span><span class="val">48.3</span></div>
+  <div class="cell"><span class="lab">ABS</span><span class="val">-2</span></div>
+  <div class="cell"><span class="lab">TC2</span><span class="val">5</span></div>
+  <div class="cell"><span class="lab">ARB F</span><span class="val">1</span></div>
+  <div class="cell"><span class="lab">ARB R</span><span class="val">15</span></div>
+</div></div></div>
+
+<h2>B · Both thumbs on ABS</h2>
+<div class="stage"><div class="ov"><div class="blk">
+  <div class="cell"><span class="lab">TC</span><span class="val">6</span></div>
+  <div class="cell"><span class="lab">BB</span><span class="val">48.3</span></div>
+  <div class="cell sel"><span class="barL"></span><span class="barR"></span><span class="lab">ABS</span><span class="val">-2</span></div>
+  <div class="cell"><span class="lab">TC2</span><span class="val">5</span></div>
+  <div class="cell"><span class="lab">ARB F</span><span class="val">1</span></div>
+  <div class="cell"><span class="lab">ARB R</span><span class="val">15</span></div>
+</div></div></div>
+
+<h2>C · Right thumb just moved BB (amber, as now)</h2>
+<div class="stage"><div class="ov"><div class="blk">
+  <div class="cell sel"><span class="barL"></span><span class="lab">TC</span><span class="val">6</span></div>
+  <div class="cell sel hot"><span class="barR"></span><span class="lab">BB</span><span class="val">48.5</span></div>
+  <div class="cell"><span class="lab">ABS</span><span class="val">-2</span></div>
+  <div class="cell"><span class="lab">TC2</span><span class="val">5</span></div>
+  <div class="cell"><span class="lab">ARB F</span><span class="val">1</span></div>
+  <div class="cell"><span class="lab">ARB R</span><span class="val">15</span></div>
+</div></div></div>
+
+<h2>D · Something needs fixing in Mode Switch</h2>
+<div class="stage"><div class="ov"><div class="blk">
+  <div class="cell fill"><span class="lab">Left dial missing</span><span class="val">TC2, ARB R</span></div>
+  <div class="cell sel"><span class="barL"></span><span class="lab">TC</span><span class="val">6</span></div>
+  <div class="cell sel"><span class="barR"></span><span class="lab">BB</span><span class="val">48.3</span></div>
+  <div class="cell"><span class="lab">ABS</span><span class="val">-2</span></div>
+  <div class="cell"><span class="lab">TC2</span><span class="val">5</span></div>
+  <div class="cell"><span class="lab">ARB F</span><span class="val">1</span></div>
+  <div class="cell"><span class="lab">ARB R</span><span class="val">15</span></div>
+</div></div></div>
+
+<h2>E · Car with lots of settings</h2>
+<div class="stage"><div class="ov"><div class="blk">
+  <div class="cell"><span class="lab">BB</span><span class="val">56.0</span></div>
+  <div class="cell sel"><span class="barR"></span><span class="lab">Mig</span><span class="val">3</span></div>
+  <div class="cell"><span class="lab">TC</span><span class="val">4</span></div>
+  <div class="cell sel"><span class="barL"></span><span class="lab">Mix</span><span class="val">2</span></div>
+  <div class="cell"><span class="lab">Deploy</span><span class="val">5</span></div>
+  <div class="cell"><span class="lab">Regen</span><span class="val">7</span></div>
+  <div class="cell"><span class="lab">Diff E</span><span class="val">6</span></div>
+  <div class="cell"><span class="lab">Diff M</span><span class="val">4</span></div>
+  <div class="cell"><span class="lab">Diff X</span><span class="val">8</span></div>
+  <div class="cell"><span class="lab">EB</span><span class="val">3</span></div>
+</div></div></div>
+</body>
+</html>
