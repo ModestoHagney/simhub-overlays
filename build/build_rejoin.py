@@ -13,7 +13,8 @@ INK = "#FF15181C"
 WHITE = "#FFFFFFFF"
 TAB_BG = "#D115181C"
 
-H = 58
+H = 76 / 1.2   # 76 px once scaled: the same height as the pit guide
+DY = (H - 58) / 2   # the pop-up was laid out 58 high; its contents move down to stay centred
 PIT_W = 200  # popup position only; the pit guide has its own px layout below
 GAP = 6
 POP_X = PIT_W + GAP
@@ -139,27 +140,27 @@ def popup():
     x = POP_X
     return layer("Traffic", [
         rect("Pop_Bg", x, 0, POP_W, H, "#D9FF8C00", r=8, bind={"BackgroundColor": "nrBg()"}),
-        text("Pop_Label", x + 14, 9, 118, 16, "REJOIN", LABEL, bind={"Text": "nrLabel(root)", "TextColor": "nrSub()"}),
-        text("Pop_State", x + 14, 23, 118, 28, "CARE", BIG, weight="Bold",
+        text("Pop_Label", x + 14, DY + 9, 118, 16, "REJOIN", LABEL, bind={"Text": "nrLabel(root)", "TextColor": "nrSub()"}),
+        text("Pop_State", x + 14, DY + 23, 118, 28, "CARE", BIG, weight="Bold",
              bind={"Text": "nrStateText()", "TextColor": "nrFg()"}),
         # Only when there's a car and gap on the right to divide from.
-        rect("Pop_Div", x + 131, 12, 2, 34, "#4015181C", bind={"BackgroundColor": "nrDiv()", "Visible": "nrUnitVisible()"},
+        rect("Pop_Div", x + 131, DY + 12, 2, 34, "#4015181C", bind={"BackgroundColor": "nrDiv()", "Visible": "nrUnitVisible()"},
              px_w=2),
         # Car number: plain in single-class races, in a dark tab with a class-colour stripe in multiclass.
-        text("Pop_More", x + 150, 9, 64, 16, "+2", LABEL, align=2, weight="Bold",
+        text("Pop_More", x + 150, DY + 9, 64, 16, "+2", LABEL, align=2, weight="Bold",
              bind={"Text": "nrMoreText()", "TextColor": "nrSub()"}),
-        text("Pop_Car", x + 200, 9, 66, 16, "#27", LABEL, align=2,
+        text("Pop_Car", x + 200, DY + 9, 66, 16, "#27", LABEL, align=2,
              bind={"Text": "nrPlainCarText()", "TextColor": "nrSub()"}),
         layer("Pop_Tab", [
-            rect("Pop_TabBg", x + 220, 9, 46, 16, TAB_BG, r=3),
-            rect("Pop_TabStripe", x + 224, 12, 4, 10, "#FFC77DFF", r=1, bind={"BackgroundColor": "nrClassColor()"}),
-            text("Pop_TabCar", x + 230, 9, 34, 16, "#27", LABEL, "#FFE6E8EB", align=1, weight="SemiBold",
+            rect("Pop_TabBg", x + 220, DY + 9, 46, 16, TAB_BG, r=3),
+            rect("Pop_TabStripe", x + 224, DY + 12, 4, 10, "#FFC77DFF", r=1, bind={"BackgroundColor": "nrClassColor()"}),
+            text("Pop_TabCar", x + 230, DY + 9, 34, 16, "#27", LABEL, "#FFE6E8EB", align=1, weight="SemiBold",
                  bind={"Text": "nrTabText()"}),
         ], visible="nrTabVisible()"),
-        text("Pop_Gap", x + 140, 22, 110, 30, "2.4", GAP_SIZE, align=2, weight="SemiBold", mono=True,
+        text("Pop_Gap", x + 140, DY + 22, 110, 30, "2.4", GAP_SIZE, align=2, weight="SemiBold", mono=True,
              bind={"Text": "nrGapText()", "TextColor": "nrFg()"}),
-        text("Pop_Unit", x + 251, 31, 14, 18, "s", 14, bind={"TextColor": "nrFg()", "Visible": "nrUnitVisible()"}),
-        rect("Pop_Bar", x + 8, 50, 180, 3, "#5915181C", r=2,
+        text("Pop_Unit", x + 251, DY + 31, 14, 18, "s", 14, bind={"TextColor": "nrFg()", "Visible": "nrUnitVisible()"}),
+        rect("Pop_Bar", x + 8, DY + 50, 180, 3, "#5915181C", r=2,
              bind={"BackgroundColor": "nrBar()", "Width": "nrBarW(%d)" % span(x + 8, POP_W - 16), "Visible": "nrBarVisible()"}),
     ], visible="nrVisible(root)")
 
