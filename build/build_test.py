@@ -23,7 +23,10 @@ LABEL, VALUE = 11.9, 17.5
 RAW = "var v = $prop('%s%s'); return v == null ? 'null' : String(v);"
 CELLS = [("LapDistPct", 96, "var v = $prop('%sLapDistPct'); return v == null ? 'null' : Number(v).toFixed(4);" % TEL)]
 CELLS += [("LapCompleted", 136, RAW % (TEL, "LapCompleted")),
-          ("LapLastLapTime", 136, "var v = $prop('%sLapLastLapTime'); return v == null ? 'null' : Number(v).toFixed(4);" % TEL)]
+          ("LapLastLapTime", 136, "var v = $prop('%sLapLastLapTime'); return v == null ? 'null' : Number(v).toFixed(4);" % TEL),
+          # TC check: the throttle you press against the throttle the car gets; they split if TC cuts power.
+          ("ThrottleRaw", 110, "var v = $prop('%sThrottleRaw'); return v == null ? 'null' : Number(v).toFixed(4);" % TEL),
+          ("Throttle", 110, "var v = $prop('%sThrottle'); return v == null ? 'null' : Number(v).toFixed(4);" % TEL)]
 W = sum(w for _, w, _ in CELLS) + 2 * PAD
 
 
