@@ -1,5 +1,5 @@
-// Niftyfi.sh Settings (in the Modes folder): the car's in-car settings in one row, which setting each
-// thumb wheel is on, and an orange cell when the Mode Switch lists don't cover every setting.
+// Niftyfi.sh Settings (inside the fuel panel): the car's in-car settings in up to two centred rows, which
+// setting each thumb wheel is on, and an orange cell when the Mode Switch lists don't cover every setting.
 // Two mode dials: Switch 1 = left thumb, Switch 2 = right thumb. Modes are one setting each.
 // Until Switch 2 has modes, the old paired modes ("TC;BB") on Switch 1 still work: left half, right half.
 
@@ -14,7 +14,7 @@ const NM = {
 // Mode Switch mode n = entry n here (1-based): keep the two in step.
 // Every adjustable dc* setting SimHub knows (from its property export); buttons and toggles left out.
 const NM_SETTINGS = [
-    // Dash pages: shown in their own box on the left edge, not in the row
+    // Dash pages
     ['Dash', 'dcDashPage', 0], ['Dash 2', 'dcDashPage2', 0],
     // Traction
     ['TC', 'dcTractionControl', 0], ['TC2', 'dcTractionControl2', 0], ['TC3', 'dcTractionControl3', 0],
@@ -46,10 +46,9 @@ const NM_ALIAS = {
     dash: 'Dash', dashpage: 'Dash', dash1: 'Dash', dash2: 'Dash 2', dashpage2: 'Dash 2',
     wjl: 'WJ L', wjr: 'WJ R', valve: 'Valve', rvalve: 'Valve', rearvalve: 'Valve', peakbb: 'Valve', rbv: 'Valve',
 };
-const NM_MAX_CELLS = 10;   // must match MAX_CELLS in build/build_modes.py
+const NM_MAX_CELLS = 12;   // two rows of NM_PER_ROW; must match SET_MAX in build/build_fuel.py
+const NM_PER_ROW = 6;      // more than this splits into two rows, half each (the odd one on top)
 const NM_ADJUSTED_MS = 4000;
-const NM_DASH = { 'Dash': true, 'Dash 2': true };
-const NM_DASH_ID = 100;   // cell index of the first dash cell in the bindings (build_modes.py uses the same)
 
 // Setup mode: show an example all the time (even outside a session) to size and position the overlay.
 const NM_SETUP = false;
@@ -122,13 +121,12 @@ function nmState(root) {
 function nmSetupState() {
     const cells = [['TC', '6'], ['BB', '48.3'], ['ABS', '-2'], ['TC2', '5'], ['ARB F', '1'], ['ARB R', '15']]
         .map(c => ({ k: c[0], value: c[1], l: c[0] === 'TC', r: c[0] === 'BB', hot: false, on: false }));
-    const dash = [{ k: 'Dash', value: '2', l: false, r: false, hot: false, on: false }];
-    return { show: true, reason: 'Set both dials', value: '1,3,4,7,8,11,23,24', cells: cells, dash: dash };
+    return { show: true, reason: '', value: '', cells: cells };
 }
 
 function nmWork(root, now) {
     if (NM_SETUP) return nmSetupState();
-    const off = { show: false, reason: '', value: '', cells: [], dash: [] };
+    const off = { show: false, reason: '', value: '', cells: [] };
     if (!nmBool('benofficial2.iRacingRunning') || nmUiHidden()) return off;
     const live = nmLive();
     if (live.length === 0) return off;
@@ -154,15 +152,14 @@ function nmWork(root, now) {
         k: c.k, value: c.value, l: c.k === left, r: c.k === right,
         hot: c.k === root.recent, on: c.k === 'ABS' && absOn,
     });
-    const cells = live.filter(c => !NM_DASH[c.k]).slice(0, NM_MAX_CELLS).map(cell);
-    const dash = live.filter(c => NM_DASH[c.k]).map(cell);
+    const cells = live.slice(0, NM_MAX_CELLS).map(cell);
 
     // Orange cell: a setting no dial reaches. Checked twice a second.
     if (root.chkT == null || now - root.chkT > 500) {
         root.chkT = now;
         root.chk = nmCheck(live, two);
     }
-    return { show: true, reason: root.chk.reason, value: root.chk.value, cells: cells, dash: dash };
+    return { show: true, reason: root.chk.reason, value: root.chk.value, cells: cells };
 }
 
 // The list each dial should have: this car's settings as Mode Switch mode numbers. Mode n is the
@@ -181,37 +178,43 @@ function nmCheck(live, two) {
     return which ? { reason: which, value: want } : { reason: '', value: '' };
 }
 
-// ---------- bindings (pixels; the block hugs the right edge) ----------
+// ---------- bindings (pixels) ----------
 
 function nmVisible(root) { return nmState(root).show; }
 function nmHasFill(root) { return nmState(root).value !== ''; }
 function nmReason(root) { return nmState(root).reason; }
 function nmValue(root) { return nmState(root).value; }
 
-// The orange cell grows to fit its text (about 10.5 px a character at 17.5 px).
-function nmFillW(root, minW) {
-    const s = nmState(root);
-    if (s.value === '') return 0;
-    return Math.max(minW, Math.round(Math.max(s.value.length, s.reason.length * 0.7) * 10.5 + 26));
-}
-function nmCount(root) { return nmState(root).cells.length; }
-function nmBlockW(root, minW, cellW, pad) {
-    const fill = nmFillW(root, minW);
-    return nmCount(root) * cellW + pad + (fill > 0 ? fill : pad);
-}
-function nmBlockLeft(root, right, minW, cellW, pad) { return right - nmBlockW(root, minW, cellW, pad); }
-function nmFillRight(root, right, minW, cellW, pad, patchW) {
-    return nmBlockLeft(root, right, minW, cellW, pad) + nmFillW(root, minW) - patchW;
+// Rows the settings take (0, 1 or 2). Cheap and cached for a second: everything in the panel moves with it.
+function nmRows(root) {
+    const now = new Date().getTime();
+    if (root.rw != null && now - root.rwT < 1000) return root.rw;
+    let n = 0;
+    if (NM_SETUP) n = 6;
+    else if (nmBool('benofficial2.iRacingRunning') && !nmUiHidden()) {
+        for (let i = 0; i < NM_SETTINGS.length; i++) if (nmReported(nmTel(NM_SETTINGS[i][1]))) n++;
+    }
+    n = Math.min(n, NM_MAX_CELLS);
+    root.rw = n === 0 ? 0 : n <= NM_PER_ROW ? 1 : 2;
+    root.rwT = now;
+    return root.rw;
 }
 
-// Cells 0.. are the settings row; NM_DASH_ID.. are the dash box on the left.
-function nmCell(root, i) { const s = nmState(root); return i >= NM_DASH_ID ? s.dash[i - NM_DASH_ID] : s.cells[i]; }
-function nmCellOn(root, i) { return nmCell(root, i) != null; }
-function nmHasDash(root) { return nmState(root).dash.length > 0; }
-function nmDashW(root, cellW, pad) { return nmState(root).dash.length * cellW + 2 * pad; }
-function nmCellLeft(root, i, right, cellW, pad, offset) {
-    return right - pad - (nmCount(root) - i) * cellW + (offset || 0);
+// Where cell i sits: row 0 or 1, its column, and how many cells share its row.
+function nmGrid(root, i) {
+    const n = nmState(root).cells.length;
+    const top = n <= NM_PER_ROW ? n : Math.ceil(n / 2);
+    return i < top ? { row: 0, col: i, len: top } : { row: 1, col: i - top, len: n - top };
 }
+function nmCell(root, i) { return nmState(root).cells[i]; }
+// Cells hide behind the orange cell while the dial lists need fixing.
+function nmCellOn(root, i) { return nmCell(root, i) != null && !nmHasFill(root); }
+// Rows are centred in the panel.
+function nmCellLeft(root, i, panelW, cellW, offset) {
+    const g = nmGrid(root, i);
+    return Math.round((panelW - g.len * cellW) / 2) + g.col * cellW + (offset || 0);
+}
+function nmCellTop(root, i, y0, y1, offset) { return (nmGrid(root, i).row ? y1 : y0) + (offset || 0); }
 function nmCellLit(c) { return !!(c && (c.l || c.r || c.on || c.hot)); }
 function nmCellBg(root, i) {
     const c = nmCell(root, i);
@@ -230,8 +233,10 @@ function nmCellValueColor(root, i) {
 }
 function nmBarL(root, i) { const c = nmCell(root, i); return !!(c && c.l); }
 function nmBarR(root, i) { const c = nmCell(root, i); return !!(c && c.r); }
-// Divider on cell i's left: not on the first cell, not next to a lit cell.
+// Divider on cell i's left: not on the first cell of a row, not next to a lit cell.
 function nmDivOn(root, i) {
-    if (i <= 0 || i === NM_DASH_ID || !nmCellOn(root, i)) return false;
+    if (!nmCellOn(root, i) || nmGrid(root, i).col === 0) return false;
     return !nmCellLit(nmCell(root, i)) && !nmCellLit(nmCell(root, i - 1));
 }
+// The orange cell covers the settings rows.
+function nmFillH(root, rowH, gap) { const r = Math.max(1, nmRows(root)); return r * rowH + (r - 1) * gap; }

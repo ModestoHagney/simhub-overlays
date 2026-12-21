@@ -18,74 +18,15 @@ const NF_MINUS = '−';  // true minus: same width and height as '+' in Chakra P
 // Pixel sizes come from NiftyfishLayout.js, which the layout script writes alongside the dashboard.
 function nfL() {
     return typeof NF_LAYOUT !== 'undefined' ? NF_LAYOUT
-        : { slotW: 46, blockPad: 3, flagW: 50, corner: [16.8, 14.7, 12.6], incMinW: 62, incCharW: 10.5, incPad: 20, secX: 511, secW: 140, secGap: 2 };
+        : { flagW: 50, corner: [14, 12.6, 11.2], incLabW: 17, incCharW: 9.2, incPad: 25, incLapW: 70, secX: 511, secW: 140,
+            secGap: 2, chipsX: 142, chipsW: 373, chipGap: 2, chipMax: 51, chipShort: 38, chipLong: 42,
+            topBig: 60, topTest: 145, bottom: 393 };
 }
 const NF_FLAG_MS = 250;
 const NF_FLAG_BASE = {
     chk: '#FFF4F4F4', black: '#FF0B0B0B', meat: '#FF0B0B0B', debris: '#FFFFD60A',
     yellow: '#FFFFD60A', blue: '#FF1E6FFF', white: '#FFF4F4F4', green: '#FF1FBF4A'
 };
-
-// Ordered by the Mode Switch pairs (mode 1 left, mode 1 right, mode 2 left, ...), so a left-wheel
-// setting always sits left of its right-wheel partner and nothing moves when the mode changes.
-// Only settings the current car reports are shown.
-const NF_SETTINGS = [
-    // Peak BB ("R Valve" in the Veloster) pairs with BB in mode 8, so it sits on BB's left.
-    ['TC', 'dcTractionControl', 0], ['Peak BB', 'dcPeakBrakeBias', 1], ['BB', 'dcBrakeBias', 1],
-    ['Map', 'dcThrottleShape', 0], ['ABS', 'dcABS', 0],
-    ['TC2', 'dcTractionControl2', 0], ['EB', 'dcEngineBraking', 0],
-    ['Mix', 'dcFuelMixture', 0], ['Deploy', 'dcMGUKDeployMode', 0],
-    ['Diff E', 'dcDiffEntry', 0], ['Diff X', 'dcDiffExit', 0],
-    ['Diff M', 'dcDiffMiddle', 0], ['Regen', 'dcMGUKRegenGain', 0],
-    ['ARB F', 'dcAntiRollFront', 0], ['ARB R', 'dcAntiRollRear', 0],
-    ['BB fine', 'dcBrakeBiasFine', 1], ['Power', 'dcEnginePower', 0],
-    ['WJ L', 'dcWeightJackerLeft', 0], ['WJ R', 'dcWeightJackerRight', 0]
-];
-const NF_SLOTS = 14;   // as many as fit across the row; must match NF_SLOTS in build/build_relative.py
-// Mode Switch labels -> setting labels (compared lowercase, spaces removed).
-const NF_ALIAS = {
-    bb: 'BB', brakebias: 'BB', bias: 'BB', tc: 'TC', traction: 'TC', tractioncontrol: 'TC', tc1: 'TC',
-    tc2: 'TC2', abs: 'ABS', map: 'Map', throttlemap: 'Map', throttle: 'Map', mix: 'Mix', fuelmix: 'Mix',
-    deploy: 'Deploy', regen: 'Regen', eb: 'EB', enginebraking: 'EB', diffe: 'Diff E', diffentry: 'Diff E',
-    diffm: 'Diff M', diffmid: 'Diff M', diffx: 'Diff X', diffexit: 'Diff X', arbf: 'ARB F', arbr: 'ARB R',
-    power: 'Power', bbfine: 'BB fine', peakbb: 'Peak BB',
-    rvalve: 'Peak BB', rearvalve: 'Peak BB', rearbrakevalve: 'Peak BB', rbv: 'Peak BB', valve: 'Peak BB'
-};
-// iRacing car paths (matched as substrings, lowercase): audirs3lms covers both Audi generations.
-const NF_TCR = ['hyundaivelostern', 'hyundaielantracn7', 'hondacivictyper', 'audirs3lms'];
-// Some cars call a setting something else in their black box: [car paths, {setting: label}].
-const NF_CAR_LABELS = [
-    [NF_TCR, { 'Peak BB': 'Valve' }]   // TCR "rear brake valve"
-];
-// Cars whose Mode Switch pairs differ from the defaults get their own slot order (left wheel left of right).
-// TCRs: modes "ABS;BB" and "R Valve;" (see the Mode Switch car mappings).
-const NF_CAR_ORDER = [
-    [NF_TCR, ['Peak BB', 'ABS', 'BB']]
-];
-
-// Car model and iRacing car path, lowercase, for matching.
-function nfCarKey() {
-    return (String(isnull($prop('DataCorePlugin.GameData.CarModel'), '')) + ' '
-        + String(isnull($prop('DataCorePlugin.GameData.CarId'), ''))).toLowerCase();
-}
-
-function nfCarLabel(label) {
-    const car = nfCarKey();
-    for (let i = 0; i < NF_CAR_LABELS.length; i++) {
-        const [cars, labels] = NF_CAR_LABELS[i];
-        if (labels[label] && cars.some(k => car.indexOf(k) >= 0)) return labels[label];
-    }
-    return label;
-}
-
-// The current car's slot order override, or null to use NF_SETTINGS order.
-function nfCarOrder() {
-    const car = nfCarKey();
-    for (let i = 0; i < NF_CAR_ORDER.length; i++) {
-        if (NF_CAR_ORDER[i][0].some(k => car.indexOf(k) >= 0)) return NF_CAR_ORDER[i][1];
-    }
-    return null;
-}
 
 function nfNow() { return new Date().getTime(); }
 function nfBool(p) { return isnull($prop(p), false) == true; }
@@ -107,6 +48,19 @@ function nfShow(root) {
 }
 function nfIsRace() { return nfBool('benofficial2.Session.Race'); }
 function nfIsLoneQual() { return nfBool('benofficial2.Session.LoneQual'); }
+function nfSessionType() { return String(isnull($prop('DataCorePlugin.GameData.SessionTypeName'), '')).toLowerCase(); }
+// Test drive: iRacing's event type is "Test" and the session is "Offline Testing".
+function nfIsTest() {
+    return String(isnull($prop('DataCorePlugin.GameRawData.SessionData.WeekendInfo.EventType'), '')).toLowerCase() === 'test'
+        || nfSessionType().indexOf('testing') >= 0;
+}
+function nfIsPractice() { return !nfIsTest() && nfSessionType().indexOf('practice') >= 0; }
+// Which middle and top bar to show: 'test' (your laps), 'lone' (lone quali board), 'race', 'other' (practice, open quali).
+function nfMode() { return nfIsTest() ? 'test' : nfIsLoneQual() ? 'lone' : nfIsRace() ? 'race' : 'other'; }
+function nfModeIs(m) { return nfMode() === m; }
+// The panel is shorter in test drive (5 lap rows) and sits on the bottom edge.
+function nfPanelTop() { const L = nfL(); return nfIsTest() ? L.topTest : L.topBig; }
+function nfPanelH() { return nfL().bottom - nfPanelTop(); }
 // Relative rows only carry last laps, so best laps are shown only in lone qualifying (standings rows).
 function nfShowBest() { return nfIsLoneQual(); }
 function nfIsMulticlass() { return Number(isnull($prop('benofficial2.Standings.Class01.DriverCount'), 0)) > 0; }
@@ -408,8 +362,14 @@ function nfLeaderGap(root) {
     return lb > 0 && me > 0 ? NF_MINUS + (me - lb).toFixed(2) : '';
 }
 
+// Practice: your own row's gap shows how far your best is from your optimal (best sectors added up).
+function nfOptGap(root) {
+    const o = nfOptimal(root), b = nfMyBest();
+    return o > 0 && b > 0 ? '+' + Math.max(0, b - o).toFixed(2) : '';
+}
+
 function nfGapText(root, slot) {
-    if (slot == 0) return '';
+    if (slot == 0) return nfIsPractice() ? nfOptGap(root) : '';
     if (slot === 'L') return nfLeaderGap(root);
     const g = nfNum(isnull(nfGet(root, slot, 'GapToPlayer'), 0));
     if (nfIsLoneQual()) return g == 0 ? '' : (g > 0 ? '+' : NF_MINUS) + Math.abs(g).toFixed(2);
@@ -418,7 +378,8 @@ function nfGapText(root, slot) {
 
 // Green when the gap is moving in your favour, red when it isn't, sampled every 400ms.
 function nfGapColor(root, slot) {
-    if (slot === 'L' || slot == 0 || nfIsLoneQual()) return NF.text;
+    if (slot == 0) return NF.purple;
+    if (slot === 'L' || nfIsLoneQual()) return NF.text;
     const gap = Math.abs(nfNum(isnull(nfGet(root, slot, 'GapToPlayer'), 0)));
     const now = nfNow();
     const h = root.gh;
@@ -458,6 +419,10 @@ function nfLapCounter() {
     return String(cur);
 }
 
+// Test drive top bar: laps done and time in the session.
+function nfTestLaps() { return String(Math.max(0, Number(isnull($prop('DataCorePlugin.GameData.CompletedLaps'), 0)))); }
+function nfTestTime() { return nfClock(Number(isnull(nfTel('SessionTime'), 0))); }
+
 function nfPosText() {
     const p = Number(isnull($prop('benofficial2.Player.LivePositionInClass'), 0));
     const n = Number(isnull(nfClassProp('DriverCount'), 0));
@@ -477,14 +442,12 @@ function nfIncText() {
     return nfIncCount() + (l > 0 ? '/' + l : 'x');
 }
 
-// The incident block grows leftwards from `right` to fit its text (e.g. 123/250).
-function nfIncBlockW() {
-    const L = nfL();
-    return Math.max(L.incMinW, Math.round(nfIncText().length * L.incCharW + L.incPad));
-}
-function nfIncBlockLeft(right) { return right - nfIncBlockW(); }
-function nfIncInnerLeft(right) { return nfIncBlockLeft(right) + nfL().blockPad; }
-function nfIncInnerW() { return nfIncBlockW() - 2 * nfL().blockPad; }
+// The Inc cell grows leftwards from `right` to fit its text (e.g. 123/250); Inc lap (test drive) sits left of it.
+function nfIncCellW() { const L = nfL(); return Math.round(L.incLabW + nfIncText().length * L.incCharW + L.incPad); }
+function nfIncCellLeft(right) { return right - nfIncCellW(); }
+function nfIncLapLeft(right) { return nfIncCellLeft(right) - nfL().incLapW; }
+// Left edge of whatever sits on the right of the top bar: the corner name stops there.
+function nfHeadRightLeft(right) { return nfIsTest() ? nfIncLapLeft(right) : nfIncCellLeft(right); }
 
 // Blends two '#AARRGGBB' colours; t = 0 gives a, t = 1 gives b.
 function nfMix(a, b, t) {
@@ -519,7 +482,7 @@ function nfIncBg(root) {
     if (root.ic == null) root.ic = c;
     if (c > root.ic) root.it = now;
     root.ic = c;
-    return root.it != null && now - root.it < 3000 ? nfIncTone('#D9') : NF.chip;
+    return root.it != null && now - root.it < 3000 ? nfIncTone('#D9') : NF.clear;
 }
 
 // Outline appears at 75% of the limit.
@@ -645,6 +608,23 @@ function nfWindRotation() {
 function nfCurrentLap() { return nfLap($prop('DataCorePlugin.GameData.CurrentLapTime'), '--'); }
 function nfBestLap() { return nfLap($prop('benofficial2.Player.BestLapTime'), '--'); }
 function nfClassBestText() { return nfLap(nfClassBest(), '--'); }
+function nfLaps1Label() { return nfIsTest() ? 'Optimal' : 'Class best'; }
+function nfLaps1Text(root) { return nfIsTest() ? nfLap(nfOptimal(root), '--') : nfClassBestText(); }
+
+// Lone quali: your last lap under the board, against your best.
+function nfMyLast() { return nfSecs($prop('DataCorePlugin.GameData.LastLapTime')); }
+function nfMyBest() { return nfSecs($prop('benofficial2.Player.BestLapTime')); }
+function nfLoneLastText() { return nfLap(nfMyLast(), '--'); }
+function nfLoneLastGap() {
+    const l = nfMyLast(), b = nfMyBest();
+    if (!(l > 0) || !(b > 0)) return '';
+    const d = l - b;
+    return (d >= 0 ? '+' : NF_MINUS) + Math.abs(d).toFixed(2);
+}
+function nfLoneLastGapColor() {
+    const l = nfMyLast(), b = nfMyBest();
+    return l > 0 && b > 0 && l - b < 0.0005 ? NF.purple : NF.red;
+}
 
 // Delta to your last lap (iRacing spells it "Lastl"), not to your best.
 function nfDeltaOk() { return nfBool(NF_TEL + 'LapDeltaToSessionLastlLap_OK'); }
@@ -689,6 +669,11 @@ function nfSecStarts(root) {
     return root.sStarts;
 }
 
+// Point-to-point tracks (hillclimbs) report LapDistPct above 1 past the finish and behind the start line, and it
+// drops to 0 at the start line. Above 1 is "off the lap": going up through 1.0 is the finish, dropping from above 1
+// to near 0 is the start. The start line sits somewhere between those two frames, so the start is the midpoint.
+const NF_P2P_START = 0.05;
+
 function nfSecIndex(starts, pct) {
     let i = 0;
     while (i + 1 < starts.length && pct >= starts[i + 1]) i++;
@@ -723,8 +708,25 @@ function nfSecUpdate(root) {
         const pct = Number(pcts[c]);
         const car = root.sCars[c];
         if (!(pct >= 0)) { delete root.sCars[c]; continue; }
+        if (pct >= 1) {
+            if (car && !car.off && car.i === n - 1 && car.from != null && dt <= 1 && pct - car.p < NF_P2P_START) {
+                const at = car.t + (pct > car.p ? (t - car.t) * (1 - car.p) / (pct - car.p) : 0);
+                const cls = classes ? classes[c] : null;
+                if (cls != null) nfSecDone(root, c, c === me, cls, n - 1, at - car.from, n);
+            }
+            root.sCars[c] = { i: -1, t: t, p: pct, from: null, off: true };
+            continue;
+        }
         const i = nfSecIndex(starts, pct);
         if (!car) { root.sCars[c] = { i: i, t: t, p: pct, from: null }; continue; }
+        if (car.off) {
+            const crossed = i === 0 && pct < NF_P2P_START && dt <= 1;
+            car.off = false;
+            car.from = crossed ? car.t + (t - car.t) / 2 : null;
+            if (c === me) root.sMine = [];
+            car.i = i; car.t = t; car.p = pct;
+            continue;
+        }
         // Missed frames (SimHub busy) or pit road: this sector gets no time.
         if (dt > 1 || (pits && pits[c] == true)) car.from = null;
         if (i !== car.i) {
@@ -790,121 +792,196 @@ function nfSecWidth(root, i) {
     return Math.max(1, L.secX + Math.round((i + 1) * (L.secW + L.secGap) / n) - L.secGap - nfSecLeft(root, i));
 }
 
-// ---------- car settings block ----------
+// ---------- your laps (test drive rows, optimal) ----------
+// Times your own car's sectors the same way as the strip, but only your car, so it's cheap enough for every binding
+// that needs it (each binding keeps its own copy on `root`). Keeps your last NF_TD_LAPS laps and your best lap,
+// with sector times and incidents. Colours: purple = your best in that sector, green = a best when you set it,
+// yellow = slower.
+const NF_TD_LAPS = 3;
+const NF_TD_NOW = '#8C8FA4BF', NF_TD_TODO = '#993A424D', NF_TD_CUR = '#FF8FA4BF';
 
-function nfSettingValue(s) {
-    const v = nfTel(s[1]);
-    if (v == null || v === '') return null;
-    const n = Number(v);
-    if (isNaN(n)) return String(v);
-    return s[2] > 0 || Math.abs(n - Math.round(n)) > 0.001 ? n.toFixed(1) : String(Math.round(n));
+function nfTdReset(root, sess) {
+    root.td = { sess: sess, t: -1, i: -1, p: 0, pt: 0, from: null, off: false, cur: [], curPb: [], bad: true,
+                best: [], laps: [], bestLap: null, lapNo: null, incStart: nfIncCount() };
+    return root.td;
 }
 
-// The plugin documents Switch1-prefixed names; older setups use the unprefixed ones.
-function nfModeProp(suffix) {
-    const v = $prop('DonutzModeSwitcherPlugin.Switch1' + suffix);
-    return v != null ? v : $prop('DonutzModeSwitcherPlugin.Switch' + suffix);
-}
-
-// Mode names are "left;right", e.g. "MAP;ABS".
-function nfModeLabels() {
-    let parts = String(isnull(nfModeProp('Mode'), '')).split(';');
-    if (parts.length < 2) {
-        const csv = nfModeProp('ModeCSV');
-        if (csv != null) parts = typeof csv === 'string' ? csv.split(';') : [csv[0], csv[1]];
+function nfTd(root) {
+    const t = Number(nfTel('SessionTime')), rawSess = nfTel('SessionNum');
+    if (!(t > 0) || rawSess == null || rawSess === '') return root.td || nfTdReset(root, -1);
+    const sess = Number(rawSess);
+    if (!root.td || root.td.sess !== sess || t < root.td.t - 1) nfTdReset(root, sess);
+    const d = root.td;
+    if (d.t === t) return d;
+    const dt = d.t < 0 ? 0 : t - d.t;
+    d.t = t;
+    const starts = nfSecStarts(root), n = starts.length;
+    const me = Number(nfTel('PlayerCarIdx'));
+    const pcts = nfTel('CarIdxLapDistPct'), pits = nfTel('CarIdxOnPitRoad');
+    const pct = pcts ? Number(pcts[me]) : -1;
+    if (n < 2 || !(pct >= 0)) { d.i = -1; return d; }
+    if (pct >= 1) {
+        if (!d.off && d.i === n - 1 && d.from != null && dt <= 1 && pct - d.p < NF_P2P_START) {
+            const at = d.pt + (pct > d.p ? (t - d.pt) * (1 - d.p) / (pct - d.p) : 0);
+            nfTdSector(d, n - 1, at - d.from);
+            nfTdLapDone(d, n);
+        } else if (!d.off) nfTdAbort(d);
+        d.off = true; d.from = null; d.i = -1; d.pt = t; d.p = pct;
+        return d;
     }
-    const norm = x => NF_ALIAS[String(isnull(x, '')).toLowerCase().replace(/[\s_-]/g, '')] || String(isnull(x, '')).trim();
-    return [norm(parts[0]), norm(parts[1])];
-}
-
-
-// Works out which settings fill the slots, what was just adjusted, and what's active.
-function nfSettings(root) {
-    const now = nfNow();
-    if (root.st && now - root.stT < 40) return root.st;
-    const avail = [];
-    const vals = {};
-    for (let i = 0; i < NF_SETTINGS.length; i++) {
-        const v = nfSettingValue(NF_SETTINGS[i]);
-        if (v != null) { avail.push(NF_SETTINGS[i][0]); vals[NF_SETTINGS[i][0]] = v; }
+    if (d.off) {
+        const i = nfSecIndex(starts, pct), crossed = i === 0 && pct < NF_P2P_START && dt <= 1;
+        d.off = false;
+        d.from = crossed ? d.pt + (t - d.pt) / 2 : null;
+        d.cur = []; d.curPb = []; d.bad = !crossed; d.incStart = nfIncCount();
+        if (d.lapNo == null) d.lapNo = Number(isnull(nfTel('Lap'), 0));
+        d.i = i; d.pt = t; d.p = pct;
+        return d;
     }
-    // Car-specific order first (in its own order), everything else after in the usual order.
-    const order = nfCarOrder();
-    if (order) {
-        const rank = k => { const r = order.indexOf(k); return r >= 0 ? r : order.length + NF_SETTINGS.findIndex(s => s[0] === k); };
-        avail.sort((a, b) => rank(a) - rank(b));
+    const i = nfSecIndex(starts, pct);
+    if (d.i < 0) {
+        d.i = i; d.p = pct; d.pt = t; d.from = null; d.cur = []; d.curPb = []; d.bad = true;
+        if (d.lapNo == null) d.lapNo = Number(isnull(nfTel('Lap'), 0));
+        return d;
     }
-    if (root.prev) {
-        for (const k in vals) {
-            if (root.prev[k] != null && root.prev[k] !== vals[k]) { root.recent = k; root.recentT = now; }
+    if (dt > 1 || (pits && pits[me] == true)) { d.from = null; d.bad = true; }
+    if (i !== d.i) {
+        const next = (d.i + 1) % n, span = ((pct - d.p) % 1 + 1) % 1;
+        if (i === next && span <= (t - d.pt) / 4 && dt <= 1) {
+            const b = starts[next], run = ((b - d.p) % 1 + 1) % 1;
+            const at = d.pt + (span > 0 ? (t - d.pt) * run / span : 0);
+            if (d.from != null) nfTdSector(d, d.i, at - d.from);
+            else d.bad = true;
+            d.from = at;
+            if (next === 0) nfTdLapDone(d, n);
+        } else {
+            nfTdAbort(d);   // tow, reset, pit exit
         }
+        d.i = i;
     }
-    root.prev = vals;
-    if (root.recent && now - root.recentT > 4000) root.recent = null;
-
-    const mode = nfModeLabels();
-    const wheel = mode.filter(m => m !== '' && avail.indexOf(m) >= 0);
-    const shown = avail.slice(0, NF_SLOTS);
-    const pull = name => {
-        if (shown.indexOf(name) >= 0) return;
-        for (let i = shown.length - 1; i >= 0; i--) {
-            if (wheel.indexOf(shown[i]) < 0 && shown[i] !== root.recent) { shown[i] = name; return; }
-        }
-    };
-    wheel.forEach(pull);
-    if (root.recent && avail.indexOf(root.recent) >= 0) pull(root.recent);
-    shown.sort((a, b) => avail.indexOf(a) - avail.indexOf(b));
-
-    // iRacing reports ABS activity but not TC, so only ABS lights up.
-    if (nfBool('DataCorePlugin.GameData.ABSActive')) root.absT = now;
-    const absOn = root.absT != null && now - root.absT < 300;
-
-    root.st = {
-        n: shown.length,
-        slots: shown.map(k => ({
-            label: k,
-            value: vals[k],
-            tag: k === mode[0] ? 'L' : k === mode[1] ? 'R' : '',
-            hot: k === root.recent,
-            on: k === 'ABS' && absOn,
-            onColor: NF.absOn
-        }))
-    };
-    root.stT = now;
-    return root.st;
+    d.pt = t;
+    d.p = pct;
+    return d;
 }
 
-function nfSlot(root, i) { return nfSettings(root).slots[i]; }
-function nfSlotVisible(root, i) { return i < nfSettings(root).n; }
-function nfSetBlockWidth(root) { const L = nfL(); return nfSettings(root).n * L.slotW + 2 * L.blockPad; }
-function nfSetBlockLeft(root, right) { return right - nfSetBlockWidth(root); }
-function nfSlotLeft(root, i, right, offset) { const L = nfL(); return nfSetBlockLeft(root, right) + L.blockPad + i * L.slotW + (offset || 0); }
-function nfSlotLabel(root, i) { const s = nfSlot(root, i); return s ? nfCarLabel(s.label) : ''; }
-// Settings on a thumb wheel get a track along the bottom of the slot with the wheel's half lit
-// (left half = left wheel, right half = right wheel). On a just-adjusted slot the faint part turns amber.
-function nfSlotTrackVisible(root, i) { const s = nfSlot(root, i); return !!(s && s.tag); }
-function nfSlotTrackColor(root, i) { const s = nfSlot(root, i); return s && s.hot ? NF.trackHot : NF.trackFaint; }
-function nfSlotLitLeft(root, i, right, offL, offR) {
-    const s = nfSlot(root, i);
-    return nfSlotLeft(root, i, right, s && s.tag === 'R' ? offR : offL);
+function nfTdSector(d, i, time) {
+    const my = d.best[i];
+    d.cur[i] = time;
+    d.curPb[i] = !(my > 0) || time <= my;
+    if (!(my > 0) || time < my) d.best[i] = time;
 }
-function nfSlotValue(root, i) { const s = nfSlot(root, i); return s ? s.value : ''; }
-// The highlight fills the whole slot; the first and last slots run out to the block's rounded edge.
-// Each slot has a shape per position ('first', 'last', 'mid', 'both' = only slot); this picks the one to show.
-function nfSlotEdge(root, i) {
-    const n = nfSettings(root).n;
-    return n === 1 ? 'both' : i === 0 ? 'first' : i === n - 1 ? 'last' : 'mid';
+
+// A run cut short (reset, tow): kept as a row with the sectors it finished; the next attempt starts a new row.
+function nfTdAbort(d) {
+    if (d.cur.some(v => v > 0)) {
+        d.laps.unshift({ lap: d.lapNo, time: 0, secs: d.cur.slice(), pb: d.curPb.slice(), inc: nfIncCount() - d.incStart, partial: true });
+        if (d.laps.length > NF_TD_LAPS) d.laps.length = NF_TD_LAPS;
+        d.lapNo = d.lapNo != null ? d.lapNo + 1 : null;
+        d.incStart = nfIncCount();
+    }
+    d.cur = []; d.curPb = []; d.from = null; d.bad = true;
 }
-function nfSlotHiVisible(root, i, kind) {
-    const s = nfSlot(root, i);
-    return !!(s && (s.on || s.hot)) && nfSlotEdge(root, i) === kind;
+
+function nfTdLapDone(d, n) {
+    let ok = !d.bad && d.cur.length === n, time = 0;
+    for (let k = 0; ok && k < n; k++) { if (!(d.cur[k] > 0)) ok = false; else time += d.cur[k]; }
+    if (ok) {
+        const lap = { lap: d.lapNo, time: time, secs: d.cur.slice(), pb: d.curPb.slice(), inc: nfIncCount() - d.incStart };
+        d.laps.unshift(lap);
+        if (d.laps.length > NF_TD_LAPS) d.laps.length = NF_TD_LAPS;
+        if (!d.bestLap || time < d.bestLap.time) d.bestLap = lap;
+    }
+    d.cur = []; d.curPb = []; d.bad = false;
+    d.lapNo = d.lapNo != null ? d.lapNo + 1 : Number(isnull(nfTel('Lap'), 0));
+    d.incStart = nfIncCount();
 }
-function nfSlotBg(root, i) { const s = nfSlot(root, i); return !s ? NF.clear : s.on ? s.onColor : s.hot ? NF.adjusted : NF.clear; }
-function nfSlotLabelColor(root, i) {
-    const s = nfSlot(root, i);
-    return !s ? NF.blockLabel : s.on ? NF.dark : s.hot ? NF.amber : s.tag ? NF.wheel : NF.blockLabel;
+
+// Optimal lap: your best sectors added up, once every sector has a time.
+function nfOptimal(root) {
+    const d = nfTd(root), n = nfSecStarts(root).length;
+    let sum = 0;
+    for (let k = 0; k < n; k++) { if (!(d.best[k] > 0)) return 0; sum += d.best[k]; }
+    return n > 1 ? sum : 0;
 }
-function nfSlotValueColor(root, i) { const s = nfSlot(root, i); return !s ? NF.text : s.on ? NF.dark : s.hot ? NF.amber : NF.text; }
+
+function nfIncThisLap(root) { return Math.max(0, nfIncCount() - nfTd(root).incStart); }
+
+// Row r: 'cur' (lap in progress), 0..2 (recent laps, newest first), 'best'. Null when there's no lap for it.
+function nfTdLap(root, r) {
+    const d = nfTd(root);
+    if (r === 'cur') return d.i >= 0 || d.off ? { cur: true, lap: d.lapNo, secs: d.cur, pb: d.curPb } : null;
+    return r === 'best' ? d.bestLap : d.laps[r] || null;
+}
+function nfTdIsBest(root, lap) { const d = nfTd(root); return !!(lap && !lap.partial && d.bestLap && lap.time === d.bestLap.time); }
+
+function nfTdLapNo(root, r) { const l = nfTdLap(root, r); return l && l.lap > 0 ? String(l.lap) : ''; }
+function nfTdTime(root, r) {
+    const l = nfTdLap(root, r);
+    if (!l) return '';
+    return l.cur ? nfLap($prop('DataCorePlugin.GameData.CurrentLapTime'), '--') : l.partial ? '--' : nfLap(l.time);
+}
+function nfTdTimeColor(root, r) {
+    const l = nfTdLap(root, r);
+    return !l ? NF.text : l.cur ? NF_TD_CUR : l.partial ? NF.muted : nfTdIsBest(root, l) ? NF.purple : NF.text;
+}
+// Current lap: live delta to your best lap. Finished laps: off your best, or "Best".
+function nfTdDelta(root, r) {
+    const l = nfTdLap(root, r);
+    if (!l) return '';
+    if (l.cur) {
+        if (!nfBool(NF_TEL + 'LapDeltaToBestLap_OK')) return '';
+        const v = Number(isnull(nfTel('LapDeltaToBestLap'), 0));
+        return (v >= 0 ? '+' : NF_MINUS) + Math.abs(v).toFixed(2);
+    }
+    if (l.partial) return '';
+    if (nfTdIsBest(root, l)) return 'Best';
+    const b = nfTd(root).bestLap;
+    return '+' + (l.time - b.time).toFixed(2);
+}
+function nfTdDeltaColor(root, r) {
+    const l = nfTdLap(root, r);
+    if (!l) return NF.text;
+    if (l.cur) return Number(isnull(nfTel('LapDeltaToBestLap'), 0)) < 0 ? NF.green : NF.red;
+    return nfTdIsBest(root, l) ? NF.purple : NF.red;
+}
+function nfTdInc(root, r) {
+    const l = nfTdLap(root, r);
+    if (!l) return '';
+    const n = l.cur ? nfIncThisLap(root) : l.inc;
+    return n > 0 ? n + 'x' : '0';
+}
+function nfTdIncColor(root, r) { return nfTdInc(root, r) === '0' ? NF.muted : NF.absOn; }
+
+// Sector chips: as wide as fits (up to chipMax), centred; times shown when they fit in the chip.
+function nfTdChipW(root) {
+    const L = nfL(), n = nfSecCount(root);
+    return n < 1 ? 0 : Math.min(L.chipMax, Math.floor((L.chipsW - (n - 1) * L.chipGap) / n));
+}
+function nfTdChipVisible(root, r, i) { return nfTdLap(root, r) != null && i < nfSecCount(root) && nfSecCount(root) > 1; }
+function nfTdChipLeft(root, i) {
+    const L = nfL(), n = nfSecCount(root), w = nfTdChipW(root);
+    const total = n * w + (n - 1) * L.chipGap;
+    return L.chipsX + Math.floor((L.chipsW - total) / 2) + i * (w + L.chipGap);
+}
+function nfTdChipColor(root, r, i) {
+    const l = nfTdLap(root, r);
+    if (!l) return NF.clear;
+    const v = l.secs[i];
+    if (!(v > 0)) {
+        const d = nfTd(root);
+        return l.cur && d.i === i ? NF_TD_NOW : NF_TD_TODO;
+    }
+    const best = nfTd(root).best[i];
+    return best > 0 && v <= best + 0.0005 ? NF.purple : l.pb[i] ? NF.green : NF.absOn;
+}
+function nfTdChipText(root, r, i) {
+    const l = nfTdLap(root, r);
+    const v = l ? l.secs[i] : 0;
+    if (!(v > 0)) return '';
+    const L = nfL(), w = nfTdChipW(root);
+    if (w < (v >= 60 ? L.chipLong : L.chipShort)) return '';
+    return v >= 60 ? nfLap(v) : v.toFixed(2);
+}
 
 // ---------- flag pop-out ----------
 
@@ -943,6 +1020,8 @@ function nfFlag(root) {
 }
 
 function nfFlagWidth(root) { return nfFlag(root).w; }
+// Squares above the panel's top are hidden (the test drive panel is shorter).
+function nfFlagRowOn(y) { return y >= nfPanelTop(); }
 function nfFlagVisible(root) { return nfFlag(root).w > 0.5; }
 function nfFlagColor(root) { return NF_FLAG_BASE[nfFlag(root).k] || NF.clear; }
 function nfFlagPattern(root, key) { const f = nfFlag(root); return f.open && f.k === key; }

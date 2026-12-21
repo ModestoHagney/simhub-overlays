@@ -1,8 +1,7 @@
 {
   "SettingsBuilder": {
     "Settings": [],
-    "IsEditMode": false,
-    "Prefix": null
+    "IsEditMode": false
   },
   "ScreenCount": 1.0,
   "InGameScreensIndexs": [
@@ -19,11 +18,8 @@
   "PitScreensIndexs": [],
   "PreferredTouchMode": 0,
   "SimHubVersion": "9.12.8",
-  "Category": null,
   "Title": null,
-  "Description": null,
-  "Author": null,
-  "Width": 661.0,
-  "Height": 91.0,
+  "Width": 374.0,
+  "Height": 41.0,
   "DashboardVersion": ""
 }

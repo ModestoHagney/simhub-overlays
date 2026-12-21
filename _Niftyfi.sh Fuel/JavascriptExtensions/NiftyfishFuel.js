@@ -62,9 +62,18 @@ function fuStopNeeded() { return fuReady() && fuCalc('ExtraFuelAtFinish') < 0; }
 
 function fuSigned(v, dp) { return (v >= 0 ? '+' : FU_MINUS) + Math.abs(v).toFixed(dp); }
 
+// ---------- panel ----------
+// The settings rows (NiftyfishSettings.js) sit under the fuel rows. The panel is anchored to the bottom of the
+// overlay, so with fewer settings rows everything moves down instead of leaving a gap.
+const FU_SET_STEP = 43;   // one settings row and its gap (build_fuel.py SET_STEP)
+const FU_NO_SET = 90;     // the whole settings section (build_fuel.py H - FUEL_H)
+
+function fuShift(root) { const r = nmRows(root); return r === 0 ? FU_NO_SET : (2 - r) * FU_SET_STEP; }
+function fuTop(root, y) { return y + fuShift(root); }
+
 // ---------- row 1 ----------
 
-function fuRow1Bg() { return fuLow() ? FU.alert : FU.panel; }
+function fuRow1Alert() { return fuLow() ? FU.alert : FU.clear; }
 function fuLabelColor() { return fuLow() ? FU.white75 : FU.label; }
 function fuDivColor() { return fuLow() ? FU.white25 : '#FF2A313A'; }
 function fuPlain() { return fuLow() ? FU.white : FU.text; }
