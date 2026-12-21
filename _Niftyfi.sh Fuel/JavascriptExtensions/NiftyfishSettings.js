@@ -23,7 +23,7 @@ const NM_SETTINGS = [
     ['ABS', 'dcABS', 0], ['BB', 'dcBrakeBias', 1], ['BB fine', 'dcBrakeBiasFine', 1],
     ['Valve', 'dcPeakBrakeBias', 1], ['Misc', 'dcBrakeMisc', 0],
     // Engine
-    ['Map', 'dcThrottleShape', 0], ['Power', 'dcEnginePower', 0], ['Mix', 'dcFuelMixture', 0],
+    ['Throttle', 'dcThrottleShape', 0], ['Power', 'dcEnginePower', 0], ['Mix', 'dcFuelMixture', 0],
     ['Fuel Cut', 'dcFuelCutPosition', 0], ['EB', 'dcEngineBraking', 0],
     // Hybrid
     ['Deploy', 'dcMGUKDeployMode', 0], ['Dep Fix', 'dcMGUKDeployFixed', 0], ['Regen', 'dcMGUKRegenGain', 0],
@@ -38,7 +38,7 @@ const NM_SETTINGS = [
 // Mode Switch names -> settings (compared lowercase, spaces, _ and - removed).
 const NM_ALIAS = {
     bb: 'BB', brakebias: 'BB', bias: 'BB', tc: 'TC', traction: 'TC', tractioncontrol: 'TC', tc1: 'TC',
-    tc2: 'TC2', tc3: 'TC3', abs: 'ABS', map: 'Map', throttlemap: 'Map', throttle: 'Map', mix: 'Mix', fuelmix: 'Mix',
+    tc2: 'TC2', tc3: 'TC3', abs: 'ABS', map: 'Throttle', throttlemap: 'Throttle', throttle: 'Throttle', throttleshape: 'Throttle', mix: 'Mix', fuelmix: 'Mix',
     deploy: 'Deploy', regen: 'Regen', eb: 'EB', enginebraking: 'EB', diffe: 'Diff E', diffentry: 'Diff E',
     diffm: 'Diff M', diffmid: 'Diff M', diffx: 'Diff X', diffexit: 'Diff X', arbf: 'ARB F', arbr: 'ARB R',
     power: 'Power', bbfine: 'BB fine', misc: 'Misc', brakemisc: 'Misc', tc4: 'TC4', fuelcut: 'Fuel Cut', cut: 'Fuel Cut',

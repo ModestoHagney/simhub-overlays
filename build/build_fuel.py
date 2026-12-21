@@ -33,7 +33,8 @@ SET_STEP = SET_ROW_H + SET_GAP  # the panel shrinks by this per missing row
 H = SET_Y1 + SET_ROW_H + 2      # 206: room for two settings rows
 CELL_W = 58                     # six to a row
 SET_MAX = 12                    # must match NM_MAX_CELLS in NiftyfishSettings.js
-BAR_W, BAR_IN, BAR_Y = 3, 4, 7  # orange bar on the edge of the setting a thumb is on
+BAR_W, BAR_IN, BAR_Y, BAR_B = 3, 4, 18, 4  # orange bar on the edge of the setting a thumb is on;
+                                          # beside the value only (starts below the label), so wide labels never hit it
 INK, INK_SUB = "#FF15181C", "#B815181C"
 ORANGE_FILL, ORANGE_BAR, SEL = "#D9FF8C00", "#FFFF8C00", "#F028384A"
 PAD = 3
@@ -232,9 +233,9 @@ def settings():
             rect("Cell%d_Bg" % i, x0 + 1, SET_Y0, CELL_W - 2, SET_ROW_H, SEL, r=4,
                  bind={"Left": left(1), "Top": top(0), "BackgroundColor": "nmCellBg(root, %d)" % i,
                        "Visible": "nmCellBgOn(root, %d)" % i}),
-            rect("Cell%d_BarL" % i, x0 + BAR_IN, SET_Y0 + BAR_Y, BAR_W, SET_ROW_H - 2 * BAR_Y, ORANGE_BAR, r=2,
+            rect("Cell%d_BarL" % i, x0 + BAR_IN, SET_Y0 + BAR_Y, BAR_W, SET_ROW_H - BAR_Y - BAR_B, ORANGE_BAR, r=2,
                  bind={"Left": left(BAR_IN), "Top": top(BAR_Y), "Visible": "nmBarL(root, %d)" % i}),
-            rect("Cell%d_BarR" % i, x0 + CELL_W - BAR_IN - BAR_W, SET_Y0 + BAR_Y, BAR_W, SET_ROW_H - 2 * BAR_Y, ORANGE_BAR, r=2,
+            rect("Cell%d_BarR" % i, x0 + CELL_W - BAR_IN - BAR_W, SET_Y0 + BAR_Y, BAR_W, SET_ROW_H - BAR_Y - BAR_B, ORANGE_BAR, r=2,
                  bind={"Left": left(CELL_W - BAR_IN - BAR_W), "Top": top(BAR_Y), "Visible": "nmBarR(root, %d)" % i}),
             text("Cell%d_Label" % i, x0, SET_Y0 + 3, CELL_W, 14, "BB", LABEL, LABEL_C,
                  bind={"Text": "nmCellLabel(root, %d)" % i, "TextColor": "nmCellLabelColor(root, %d)" % i,
